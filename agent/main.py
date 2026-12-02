@@ -25,6 +25,7 @@ import httpx
 from fastapi import BackgroundTasks, FastAPI, HTTPException, status
 from pydantic import BaseModel, ValidationError
 
+from shared.quality import validate_task_output
 from shared.schemas import (
     AckStatus,
     CapabilityScores,
@@ -48,10 +49,12 @@ class AgentSettings:
     ollama_timeout_seconds: float = 300.0
     master_url: str | None = None
     agent_port: int = 8001
+    strict_output_quality: bool = False
 
     @classmethod
     def from_env(cls) -> "AgentSettings":
         types = os.getenv("AGENT_SUPPORTED_TYPES")
+        strict_env = os.getenv("AGENT_STRICT_QUALITY", "true").lower() in ("true", "1", "yes")
         return cls(
             agent_id=os.getenv("AGENT_ID", cls.agent_id),
             model=os.getenv("AGENT_MODEL", cls.model),
@@ -61,6 +64,7 @@ class AgentSettings:
             ollama_timeout_seconds=float(os.getenv("OLLAMA_TIMEOUT_SECONDS", cls.ollama_timeout_seconds)),
             master_url=os.getenv("MASTER_URL") or None,
             agent_port=int(os.getenv("AGENT_PORT", cls.agent_port)),
+            strict_output_quality=strict_env,
         )
 
 
@@ -248,6 +252,15 @@ def create_app(
 
             if task.type == TaskType.REVIEW:
                 output = _parse_and_validate_review(output)
+            elif settings.strict_output_quality:
+                qc = validate_task_output(task.type, output)
+                if not qc.valid:
+                    results[task.task_id] = TaskResult(
+                        task_id=task.task_id,
+                        status=ExecutionStatus.FAILED,
+                        error=f"output quality check failed ({qc.category}): {qc.reason}",
+                    )
+                    return
 
             results[task.task_id] = TaskResult(task_id=task.task_id, status=ExecutionStatus.COMPLETED, output=output)
         except ValueError as exc:
