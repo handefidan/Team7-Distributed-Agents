@@ -21,11 +21,19 @@ from uuid import UUID
 import httpx
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field, ValidationError
 
 from master.decompose import DecomposeResponse, decompose_requirement
 from master.dependency import CyclicDependencyError, DependencyManager, MappedTask
+from master.exporter import (
+    ExportError,
+    build_project_zip,
+    extract_project_files,
+    load_github_config,
+    publish_to_github,
+    slugify,
+)
 from master.selection import AgentStatus, fetch_statuses, qualifying_agents
 from shared.network import get_tailscale_peers
 from master.classify import required_capabilities
@@ -96,6 +104,7 @@ def create_app(
     ollama_transport: httpx.AsyncBaseTransport | None = None,
     agents_file: str | Path | None = AGENTS_FILE,
     run_settings: RunSettings | None = None,
+    github_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     """`transport` lets tests route agent calls in-process; `ollama_transport`
     does the same for the local Ollama call used to decompose requirements.
@@ -118,6 +127,7 @@ def create_app(
     agents: dict[str, AgentRegistration] = load_agents(agents_file) if agents_file else {}
     dispatches: dict[UUID, DispatchRecord] = {}
     dep_manager = DependencyManager()
+    dispatch_lock = asyncio.Lock()
     activity_logs: deque[dict] = deque(maxlen=100)
     _QUIET_GET_PATHS = {
         "/",
@@ -127,6 +137,7 @@ def create_app(
         "/api/v1/agents/health",
         "/api/v1/plan/tasks",
         "/api/v1/plan/info",
+        "/api/v1/plan/export/github/status",
         "/api/v1/tasks",
     }
 
@@ -267,33 +278,35 @@ def create_app(
 
     async def select_and_dispatch(spec: TaskSpec, exclude: frozenset[str] | set[str] = frozenset()) -> DispatchRecord:
         """Send the task to the best-scoring agent that meets its required_capabilities
-        and is currently idle (master/selection.py). Agents in `exclude` are skipped."""
-        if not agents:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "no agents are registered")
+        and is currently idle (master/selection.py). Agents in `exclude` are skipped.
+        Serialized with `dispatch_lock` so concurrent tasks don't race for the same idle agent."""
+        async with dispatch_lock:
+            if not agents:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "no agents are registered")
 
-        candidates = qualifying_agents(list(agents.values()), spec)
-        if not candidates:
-            required = spec.required_capabilities.model_dump()
-            raise HTTPException(
-                status.HTTP_404_NOT_FOUND,
-                f"no registered agent meets the required capabilities {required}",
-            )
-        candidates = [a for a in candidates if a.agent_id not in exclude]
-        if not candidates:
-            raise HTTPException(
-                status.HTTP_404_NOT_FOUND,
-                f"no other agent left to try (already tried: {', '.join(sorted(exclude))})",
-            )
+            candidates = qualifying_agents(list(agents.values()), spec)
+            if not candidates:
+                required = spec.required_capabilities.model_dump()
+                raise HTTPException(
+                    status.HTTP_404_NOT_FOUND,
+                    f"no registered agent meets the required capabilities {required}",
+                )
+            candidates = [a for a in candidates if a.agent_id not in exclude]
+            if not candidates:
+                raise HTTPException(
+                    status.HTTP_404_NOT_FOUND,
+                    f"no other agent left to try (already tried: {', '.join(sorted(exclude))})",
+                )
 
-        statuses = await fetch_statuses(app.state.http, candidates, AGENT_HEALTH_TIMEOUT_SECONDS)
-        chosen = next((a for a in candidates if statuses[a.agent_id] == AgentStatus.IDLE), None)
-        if chosen is None:
-            summary = ", ".join(f"{agent_id} is {state}" for agent_id, state in statuses.items())
-            raise HTTPException(
-                status.HTTP_503_SERVICE_UNAVAILABLE,
-                f"every agent that meets the required capabilities is busy or offline: {summary}",
-            )
-        return await dispatch_to_agent(chosen, spec)
+            statuses = await fetch_statuses(app.state.http, candidates, AGENT_HEALTH_TIMEOUT_SECONDS)
+            chosen = next((a for a in candidates if statuses[a.agent_id] == AgentStatus.IDLE), None)
+            if chosen is None:
+                summary = ", ".join(f"{agent_id} is {state}" for agent_id, state in statuses.items())
+                raise HTTPException(
+                    status.HTTP_503_SERVICE_UNAVAILABLE,
+                    f"every agent that meets the required capabilities is busy or offline: {summary}",
+                )
+            return await dispatch_to_agent(chosen, spec)
 
     @app.post("/api/v1/tasks/dispatch", response_model=DispatchRecord)
     async def dispatch_task(spec: TaskSpec) -> DispatchRecord:
@@ -335,7 +348,7 @@ def create_app(
     
     # ---- running a whole plan (Sprint 4 Week 7) ----
     settings = run_settings or run_settings_from_env()
-    run_state: dict = {"task": None, "report": RunReport()}
+    run_state: dict = {"task": None, "report": RunReport(), "github_publish": None}
 
     async def send(spec: TaskSpec, exclude: set[str]) -> DispatchResult:
         """Adapter for master/orchestrator.py: turns the dispatch outcome into a DispatchResult."""
@@ -426,16 +439,49 @@ def create_app(
             return "rejected", parsed.reason
         return "approved", parsed.reason
 
-    async def run_and_store() -> RunReport:
+    async def run_and_store(auto_publish_github: bool = False) -> RunReport:
         try:
             report = await run_plan(dep_manager, send, fetch_result, settings, review_output=review_output)
         finally:
             run_state["task"] = None
         run_state["report"] = report
+
+        should_publish = auto_publish_github or os.getenv("GITHUB_AUTO_PUBLISH", "false").lower() in (
+            "true", "1", "yes"
+        )
+        gh_cfg = load_github_config()
+        token = gh_cfg["github_token"]
+        if should_publish and token and report.completed:
+            files = extract_project_files(dep_manager)
+            if files:
+                try:
+                    res = await publish_to_github(
+                        files,
+                        token=token,
+                        owner=gh_cfg["github_owner"] or None,
+                        repo_name=os.getenv("GITHUB_REPO") or dep_manager.project_title,
+                        branch=os.getenv("GITHUB_BRANCH", "main"),
+                        private=os.getenv("GITHUB_PRIVATE", "true").lower() not in ("false", "0", "no"),
+                        description=dep_manager.summary,
+                        transport=github_transport,
+                    )
+                    run_state["github_publish"] = {
+                        "status": "published",
+                        "repo_url": res.repo_url,
+                        "owner": res.owner,
+                        "repo": res.repo,
+                        "branch": res.branch,
+                        "created_repo": res.created_repo,
+                        "files_uploaded": res.files_uploaded,
+                    }
+                    logger.info("Auto-published %d files to %s", len(res.files_uploaded), res.repo_url)
+                except ExportError as exc:
+                    run_state["github_publish"] = {"status": "failed", "error": str(exc)}
+                    logger.warning("Auto-publish to GitHub failed: %s", exc)
         return report
 
     @app.post("/api/v1/plan/run", response_model=RunReport)
-    async def run_plan_endpoint(wait: bool = False) -> RunReport:
+    async def run_plan_endpoint(wait: bool = False, auto_publish_github: bool = False) -> RunReport:
         """Run the decomposed plan: send every ready task, collect results, release the next tasks,
         and recover from failures (docs/error-recovery.md). With `wait=true` the call returns when
         the whole plan is done; otherwise it starts the run and returns at once (watch /plan/tasks)."""
@@ -444,10 +490,11 @@ def create_app(
         if not dep_manager.tasks:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "no plan yet: call decompose_and_map first")
         run_state["report"] = RunReport()
+        run_state["github_publish"] = None
         if wait:
             run_state["task"] = asyncio.current_task()
-            return await run_and_store()
-        run_state["task"] = asyncio.create_task(run_and_store())
+            return await run_and_store(auto_publish_github=auto_publish_github)
+        run_state["task"] = asyncio.create_task(run_and_store(auto_publish_github=auto_publish_github))
         return run_state["report"]
 
     @app.get("/api/v1/plan/run", response_model=RunReport)
@@ -521,7 +568,96 @@ def create_app(
     def reset_plan() -> dict[str, str]:
         """Clears the active decomposition plan."""
         dep_manager.reset()
+        run_state["github_publish"] = None
         return {"status": "ok", "message": "Plan cleared"}
+
+    # ---- Export generated code: preview, ZIP download, GitHub publish ----
+
+    class GitHubPublishPayload(BaseModel):
+        repo_name: str | None = None
+        owner: str | None = None
+        token: str | None = None
+        branch: str = "main"
+        private: bool = True
+        commit_message: str = "Add generated project files from Team 7 agents"
+
+    @app.get("/api/v1/plan/export/files")
+    def export_plan_files():
+        """Return extracted clean code files from all completed tasks."""
+        files = extract_project_files(dep_manager)
+        return {
+            "project_title": dep_manager.project_title,
+            "project_slug": slugify(dep_manager.project_title),
+            "file_count": len(files),
+            "files": [
+                {"path": path, "size": len(content.encode("utf-8")), "content": content}
+                for path, content in sorted(files.items())
+            ],
+        }
+
+    @app.get("/api/v1/plan/export/zip")
+    def export_plan_zip():
+        """Download all completed code files packaged as a ready-to-unzip project archive."""
+        files = extract_project_files(dep_manager)
+        try:
+            archive = build_project_zip(files, dep_manager.project_title)
+        except ExportError as exc:
+            raise HTTPException(exc.status_code, str(exc))
+        filename = f"{slugify(dep_manager.project_title)}.zip"
+        return Response(
+            content=archive,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    @app.get("/api/v1/plan/export/github/status")
+    def github_export_status():
+        """Whether the Master server has a dedicated GitHub account configured via env or github_config.json."""
+        gh_cfg = load_github_config()
+        return {
+            "configured": bool(gh_cfg["github_token"]),
+            "owner": gh_cfg["github_owner"] or None,
+            "default_repo": os.getenv("GITHUB_REPO", "").strip() or slugify(dep_manager.project_title),
+            "auto_publish": os.getenv("GITHUB_AUTO_PUBLISH", "false").lower() in ("true", "1", "yes"),
+            "last_publish": run_state["github_publish"],
+        }
+
+    @app.post("/api/v1/plan/export/github")
+    async def export_plan_to_github(payload: GitHubPublishPayload | None = None):
+        """Push all generated code files to the dedicated GitHub account (creating the repo if needed)."""
+        req = payload or GitHubPublishPayload()
+        gh_cfg = load_github_config()
+        token = (req.token or gh_cfg["github_token"]).strip()
+        owner = (req.owner or gh_cfg["github_owner"]).strip() or None
+        repo_name = (req.repo_name or os.getenv("GITHUB_REPO", "") or dep_manager.project_title).strip()
+        files = extract_project_files(dep_manager)
+        try:
+            res = await publish_to_github(
+                files,
+                token=token,
+                owner=owner,
+                repo_name=repo_name,
+                branch=req.branch.strip() or "main",
+                private=req.private,
+                description=dep_manager.summary,
+                commit_message=req.commit_message,
+                transport=github_transport,
+            )
+        except ExportError as exc:
+            raise HTTPException(exc.status_code, str(exc))
+
+        summary = {
+            "status": "published",
+            "owner": res.owner,
+            "repo": res.repo,
+            "branch": res.branch,
+            "repo_url": res.repo_url,
+            "created_repo": res.created_repo,
+            "files_uploaded": res.files_uploaded,
+            "file_count": len(res.files_uploaded),
+        }
+        run_state["github_publish"] = summary
+        return summary
 
     @app.get("/api/v1/agents/health")
     async def check_agents_health():

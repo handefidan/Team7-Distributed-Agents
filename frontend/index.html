@@ -861,8 +861,44 @@
             >
               🔄 Sonuçları Eşle
             </button>
+            <button
+              class="btn btn-secondary btn-sm"
+              onclick="openFilesPreviewModal()"
+              title="Üretilen kod dosyalarını gör"
+            >
+              📂 Kod Dosyaları
+            </button>
+            <button
+              class="btn btn-primary btn-sm"
+              onclick="downloadProjectZip()"
+              title="Tüm kod dosyalarını ZIP olarak indir"
+            >
+              📦 ZIP İndir
+            </button>
+            <button
+              class="btn btn-success btn-sm"
+              onclick="openGitHubModal()"
+              title="Üretilen kodları özel GitHub hesabına gönder"
+            >
+              🐙 GitHub'a Gönder
+            </button>
           </div>
         </div>
+        <div
+          id="githubPublishBanner"
+          style="
+            display: none;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid #10b981;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+          "
+        ></div>
         <div class="progress-wrap">
           <div class="progress-bar" id="planProgressBar"></div>
         </div>
@@ -937,6 +973,132 @@
     </div>
 
     <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Generated Project Files Preview Modal -->
+    <div
+      class="modal-backdrop"
+      id="filesPreviewModal"
+      onclick="backdropClose(event, 'filesPreviewModal')"
+    >
+      <div class="modal" style="max-width: 920px">
+        <div class="modal-header">
+          <h3 id="filesModalTitle">📂 Üretilen Kod Dosyaları</h3>
+          <button
+            class="btn btn-secondary btn-sm"
+            onclick="toggleModal('filesPreviewModal', false)"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <div style="display: flex; gap: 12px; flex-wrap: wrap">
+            <select
+              id="exportedFileSelect"
+              onchange="renderSelectedExportedFile()"
+              style="flex: 1; min-width: 240px; font-family: var(--mono)"
+            ></select>
+            <button class="btn btn-primary btn-sm" onclick="downloadProjectZip()">
+              📦 ZIP İndir
+            </button>
+            <button
+              class="btn btn-success btn-sm"
+              onclick="toggleModal('filesPreviewModal', false); openGitHubModal()"
+            >
+              🐙 GitHub'a Gönder
+            </button>
+          </div>
+          <pre class="code-view" id="exportedFileCode"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Publish to GitHub Modal -->
+    <div
+      class="modal-backdrop"
+      id="githubModal"
+      onclick="backdropClose(event, 'githubModal')"
+    >
+      <div class="modal" style="max-width: 540px">
+        <div class="modal-header">
+          <h3>🐙 Özel GitHub Hesabına Gönder</h3>
+          <button
+            class="btn btn-secondary btn-sm"
+            onclick="toggleModal('githubModal', false)"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <div
+            id="ghEnvStatus"
+            style="font-size: 12px; color: var(--text-muted)"
+          ></div>
+          <div>
+            <label style="font-size: 12px; color: var(--text-muted)"
+              >Repo Adı</label
+            >
+            <input id="ghRepoName" placeholder="generated-project" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+            <div>
+              <label style="font-size: 12px; color: var(--text-muted)"
+                >GitHub Kullanıcı Adı (opsiyonel)</label
+              >
+              <input id="ghOwner" placeholder="Otomatik (token sahibi)" />
+            </div>
+            <div>
+              <label style="font-size: 12px; color: var(--text-muted)"
+                >Branch</label
+              >
+              <input id="ghBranch" value="main" />
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 12px; color: var(--text-muted)"
+              >GitHub Personal Access Token (sunucuda GITHUB_TOKEN yoksa girin)</label
+            >
+            <input
+              id="ghToken"
+              type="password"
+              placeholder="ghp_... (sunucuda ayarlıysa boş bırakın)"
+            />
+          </div>
+          <label
+            style="
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              font-size: 13px;
+              cursor: pointer;
+            "
+          >
+            <input
+              type="checkbox"
+              id="ghPrivate"
+              checked
+              style="width: auto"
+            />
+            Private (Gizli) Repo Oluştur
+          </label>
+          <div id="ghPublishResult" style="font-size: 13px"></div>
+        </div>
+        <div class="modal-footer">
+          <button
+            class="btn btn-secondary"
+            onclick="toggleModal('githubModal', false)"
+          >
+            Kapat
+          </button>
+          <button
+            class="btn btn-success"
+            id="ghPublishBtn"
+            onclick="submitGitHubPublish()"
+          >
+            🚀 GitHub'a Yükle
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Output Modal -->
     <div
@@ -1899,7 +2061,12 @@
                 .join(", ") || t("noneWord");
             const c = item.required_capabilities || {};
             const attempts = (item.attempts || [])
-              .map((a) => `${a.agent_id || "?"}:${a.outcome}`)
+              .map((a) => {
+                const base = `${a.agent_id || "?"}:${a.outcome}`;
+                return a.detail && a.outcome !== "completed"
+                  ? `${base} (${a.detail.slice(0, 80)})`
+                  : base;
+              })
               .join(" → ");
             const dur = fmtMs(
               item.duration_ms ?? item.execution_ms ?? item.timing?.duration_ms,
@@ -2038,6 +2205,151 @@
         toggleModal("outputModal", true);
       }
 
+      let exportedFilesCache = [];
+
+      async function openFilesPreviewModal() {
+        try {
+          const res = await fetch(`${API_BASE}/api/v1/plan/export/files`);
+          const data = await res.json();
+          exportedFilesCache = data.files || [];
+          if (!exportedFilesCache.length) {
+            return toast("Henüz tamamlanmış kod dosyası yok.", "warn");
+          }
+          $("filesModalTitle").innerText =
+            `📂 ${data.project_title} (${data.file_count} dosya)`;
+          const grouped = {};
+          exportedFilesCache.forEach((f, idx) => {
+            const folder = f.path.includes("/") ? f.path.split("/")[0] : "(root)";
+            (grouped[folder] ||= []).push({ f, idx });
+          });
+          $("exportedFileSelect").innerHTML = Object.keys(grouped)
+            .sort()
+            .map(
+              (folder) =>
+                `<optgroup label="📁 ${esc(folder)}/">` +
+                grouped[folder]
+                  .map(
+                    ({ f, idx }) =>
+                      `<option value="${idx}">${esc(f.path)} (${f.size} B)</option>`,
+                  )
+                  .join("") +
+                `</optgroup>`,
+            )
+            .join("");
+          renderSelectedExportedFile();
+          toggleModal("filesPreviewModal", true);
+        } catch (e) {
+          toast(`Dosyalar alınamadı: ${e.message}`, "err");
+        }
+      }
+
+      function renderSelectedExportedFile() {
+        const idx = +$("exportedFileSelect").value || 0;
+        const f = exportedFilesCache[idx];
+        $("exportedFileCode").innerText = f ? f.content : "";
+      }
+
+      async function downloadProjectZip() {
+        try {
+          const res = await fetch(`${API_BASE}/api/v1/plan/export/zip`);
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || "ZIP oluşturulamadı (tamamlanan görev yok)");
+          }
+          const blob = await res.blob();
+          const disp = res.headers.get("Content-Disposition") || "";
+          const match = disp.match(/filename="([^"]+)"/);
+          const filename = match ? match[1] : "generated-project.zip";
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          log(`📦 Proje ZIP indirildi: ${filename}`, "success");
+          toast(`ZIP indirildi: ${filename}`, "success");
+        } catch (e) {
+          log(`ZIP hatası: ${e.message}`, "err");
+          toast(e.message, "err");
+        }
+      }
+
+      function renderGitHubBanner(pub) {
+        const banner = $("githubPublishBanner");
+        if (!pub || pub.status !== "published") {
+          banner.style.display = "none";
+          return;
+        }
+        banner.style.display = "flex";
+        banner.innerHTML = `<span>🐙 <strong>GitHub'a yüklendi:</strong> <a href="${esc(pub.repo_url)}" target="_blank" style="color:#34d399;text-decoration:underline;">${esc(pub.repo_url)}</a> (${(pub.files_uploaded || []).length} dosya · branch: ${esc(pub.branch)})</span>`;
+      }
+
+      async function openGitHubModal() {
+        $("ghPublishResult").innerHTML = "";
+        try {
+          const st = await (
+            await fetch(`${API_BASE}/api/v1/plan/export/github/status`)
+          ).json();
+          if (!$("ghRepoName").value.trim() && st.default_repo) {
+            $("ghRepoName").value = st.default_repo;
+          }
+          if (!$("ghOwner").value.trim() && st.owner) {
+            $("ghOwner").value = st.owner;
+          }
+          $("ghEnvStatus").innerHTML = st.configured
+            ? `🟢 Sunucuda özel GitHub hesabı yapılandırılmış${st.owner ? ` (<strong>${esc(st.owner)}</strong>)` : ""}. Token alanını boş bırakabilirsiniz.`
+            : `ℹ️ Sunucuda <code>GITHUB_TOKEN</code> tanımlı değil. Aşağıya tek seferlik token girebilir veya sunucuyu <code>GITHUB_TOKEN=...</code> ile başlatabilirsiniz.`;
+          renderGitHubBanner(st.last_publish);
+        } catch {}
+        toggleModal("githubModal", true);
+      }
+
+      async function submitGitHubPublish() {
+        const btn = $("ghPublishBtn");
+        btn.disabled = true;
+        btn.innerText = "⏳ Yükleniyor...";
+        $("ghPublishResult").innerHTML = "";
+        try {
+          const payload = {
+            repo_name: $("ghRepoName").value.trim() || null,
+            owner: $("ghOwner").value.trim() || null,
+            token: $("ghToken").value.trim() || null,
+            branch: $("ghBranch").value.trim() || "main",
+            private: $("ghPrivate").checked,
+          };
+          const res = await fetch(`${API_BASE}/api/v1/plan/export/github`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "GitHub yükleme hatası");
+          $("ghPublishResult").innerHTML =
+            `✅ Başarılı! <a href="${esc(data.repo_url)}" target="_blank" style="color:#34d399;text-decoration:underline;">${esc(data.repo_url)}</a> (${data.file_count} dosya yüklendi)`;
+          renderGitHubBanner(data);
+          log(`🐙 GitHub'a yüklendi: ${data.repo_url} (${data.file_count} dosya)`, "success");
+          toast(`GitHub'a yüklendi (${data.file_count} dosya)`, "success");
+        } catch (e) {
+          $("ghPublishResult").innerHTML = `<span style="color:#f87171;">❌ ${esc(e.message)}</span>`;
+          log(`GitHub hatası: ${e.message}`, "err");
+          toast(e.message, "err");
+        } finally {
+          btn.disabled = false;
+          btn.innerText = "🚀 GitHub'a Yükle";
+        }
+      }
+
+      async function loadGitHubStatus() {
+        try {
+          const res = await fetch(`${API_BASE}/api/v1/plan/export/github/status`);
+          if (!res.ok) return;
+          const st = await res.json();
+          renderGitHubBanner(st.last_publish);
+        } catch {}
+      }
+
       function saveSettings() {
         const v = $("customApiUrl").value.trim();
         if (v) {
@@ -2059,14 +2371,19 @@
         await loadPlanTasks();
         await loadDirectTasks();
         await loadServerLogs();
+        await loadGitHubStatus();
       }
       applyLanguage();
       refreshAll();
-      setInterval(() => {
-        loadAgents();
-        loadPlanTasks();
-        loadDirectTasks();
-        loadServerLogs();
+      setInterval(async () => {
+        await loadAgents();
+        if (planTasks.some((item) => item.status === "dispatched")) {
+          await syncAllWorkerResults();
+        } else {
+          await loadPlanTasks();
+        }
+        await loadDirectTasks();
+        await loadServerLogs();
       }, 4000);
     </script>
   </body>

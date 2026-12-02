@@ -12,6 +12,7 @@ Run:
   ollama serve &
   AGENT_ID=agent-a AGENT_MODEL=llama3 python -m agent.main
 """
+import asyncio
 import json
 import logging
 import os
@@ -44,7 +45,7 @@ class AgentSettings:
     supported_types: set[TaskType] = field(default_factory=lambda: set(TaskType))
     max_queue: int = 5
     ollama_base_url: str = "http://localhost:11434"
-    ollama_timeout_seconds: float = 120.0
+    ollama_timeout_seconds: float = 300.0
     master_url: str | None = None
     agent_port: int = 8001
 
@@ -114,12 +115,59 @@ def _parse_and_validate_review(raw_output: str) -> str:
     return validated.model_dump_json()
 
 
+MAX_DEPENDENCY_CONTEXT_CHARS = int(os.getenv("MAX_DEPENDENCY_CONTEXT_CHARS", "3000"))
+
+
+def _format_context(context: dict) -> str:
+    dep_outputs = context.get("dependency_outputs")
+    if not isinstance(dep_outputs, dict):
+        return str(context)
+    trimmed = {}
+    for label, text in dep_outputs.items():
+        s = str(text)
+        trimmed[label] = (
+            s[:MAX_DEPENDENCY_CONTEXT_CHARS] + "\n...[truncated]"
+            if len(s) > MAX_DEPENDENCY_CONTEXT_CHARS
+            else s
+        )
+    rest = {k: v for k, v in context.items() if k != "dependency_outputs"}
+    return str({**rest, "dependency_outputs": trimmed})
+
+
+_TASK_FOLDERS: dict[TaskType, str] = {
+    TaskType.DATABASE: "sql",
+    TaskType.BACKEND: "backend",
+    TaskType.FRONTEND: "frontend",
+    TaskType.TESTING: "tests",
+    TaskType.INTEGRATION: "integration",
+    TaskType.DOCUMENTATION: "docs",
+    TaskType.REQUIREMENTS: "docs",
+}
+
+
 def _build_prompt(task: TaskMessage) -> str:
     if task.type == TaskType.REVIEW:
         return _build_review_prompt(task)
     prompt = f"Task type: {task.type}\nTitle: {task.title}\nDescription: {task.description}"
     if task.context:
-        prompt += f"\nContext: {task.context}"
+        prompt += f"\nContext: {_format_context(task.context)}"
+    if task.type == TaskType.DOCUMENTATION:
+        prompt += (
+            "\n\nRules: Write a clear, practical README.md in Markdown starting with `=== FILE: README.md ===`. "
+            "It MUST include these sections with exact runnable commands based on the generated files:\n"
+            "1. Project Overview & Architecture\n"
+            "2. Prerequisites & Installation (dependencies, environment variables)\n"
+            "3. Database Setup (how to run the SQL files in `sql/`)\n"
+            "4. How to Run the System (exact commands to start the `backend/` server and open/run `frontend/`)\n"
+            "5. How to Run Tests (`tests/`)\n"
+            "6. API Endpoints & Usage Examples"
+        )
+    elif task.type != TaskType.REQUIREMENTS:
+        folder = _TASK_FOLDERS.get(task.type, "src")
+        prompt += (
+            f"\n\nRules: Output ONLY clean, runnable source code with no explanations or conversational text. "
+            f"Prefix each file with a line: === FILE: {folder}/<filename> === (place every file inside '{folder}/')."
+        )
     return prompt
 
 
@@ -175,16 +223,20 @@ def create_app(
     queue: list[TaskMessage] = []
     acks: dict = {}  # task_id -> TaskAcknowledgement
     results: dict[UUID, TaskResult] = {}
+    ollama_lock = asyncio.Lock()
 
     async def run_task(task: TaskMessage) -> None:
         results[task.task_id] = TaskResult(task_id=task.task_id, status=ExecutionStatus.RUNNING)
+        payload: dict = {"model": settings.model, "prompt": _build_prompt(task), "stream": False}
+        if settings.model.lower().startswith("qwen3"):
+            payload["think"] = False
         try:
-            response = await ollama_client.post(
-                "/api/generate",
-                json={"model": settings.model, "prompt": _build_prompt(task), "stream": False},
-            )
+            # Serialize local Ollama calls so concurrent tasks never starve and ReadTimeout each other.
+            async with ollama_lock:
+                response = await ollama_client.post("/api/generate", json=payload)
             response.raise_for_status()
-            output = response.json().get("response", "")
+            body = response.json()
+            output = body.get("response", "") or body.get("thinking", "")
 
             if not output or not output.strip():
                 results[task.task_id] = TaskResult(

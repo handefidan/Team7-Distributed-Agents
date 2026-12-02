@@ -9,10 +9,12 @@ An agent is only selected if it meets *every* required score
 the second one is required at 0.
 """
 
+import os
+
 from shared.schemas import CapabilityScores, TaskType
 
-MAIN_THRESHOLD = 80
-SECOND_THRESHOLD = 70
+MAIN_THRESHOLD = int(os.getenv("MAIN_CAPABILITY_THRESHOLD", "80"))
+SECOND_THRESHOLD = int(os.getenv("SECOND_CAPABILITY_THRESHOLD", "70"))
 
 # task type -> (main capability, second capability)
 TYPE_CAPABILITIES: dict[TaskType, tuple[str, str]] = {
