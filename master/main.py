@@ -261,7 +261,11 @@ def create_app(
         )
         dispatches[message.task_id] = record
         if record.status == DispatchStatus.ACKNOWLEDGED:
-            dep_manager.mark_dispatched(message.task_id, message.agent_id)
+            dep_manager.mark_dispatched(
+                message.task_id,
+                message.agent_id,
+                round_trip_ms=record.round_trip_ms,
+            )
         return record
 
     @app.post("/api/v1/agents/{agent_id}/tasks", response_model=DispatchRecord)
