@@ -101,6 +101,7 @@ AGENT_ID=agent-a AGENT_MODEL=llama3.2:3b AGENT_SUPPORTED_TYPES=backend,testing \
 - `OLLAMA_TIMEOUT_SECONDS`: Timeout for local Ollama inference calls (default `120` seconds).
 - `TAILSCALE_IP`: Explicit bind IP override if `tailscale ip -4` is unavailable.
 - `AGENT_MOCK`: Set to `true` to simulate model responses when Ollama is not running locally (default `false`).
+- `AGENT_STRICT_QUALITY`: Enforce output quality gates (`empty_output`, `too_short`, `wrong_type`) on worker completions (default `true`).
 
 ### 2. Start the Master Agent (Port 8000)
 ```bash
@@ -183,7 +184,7 @@ curl http://localhost:8001/agent/v1/tasks/<task_id>/result
 
 ## Automated Test Suite
 
-All 95 automated unit and integration tests run entirely in-memory using `httpx.ASGITransport` and `httpx.MockTransport` without requiring external network connectivity or a running Ollama daemon:
+All automated unit, integration, quality gate, and cross-sprint regression tests run entirely in-memory using `httpx.ASGITransport` and `httpx.MockTransport` without requiring external network connectivity or a running Ollama daemon:
 
 ```bash
 python -m pytest -v
@@ -196,5 +197,8 @@ python -m pytest -v
 - `tests/test_dependency.py` (14 tests): Label-to-UUID mapping, lifecycle (`PENDING`/`BLOCKED`/`DISPATCHED`/`COMPLETED`/`FAILED`), cycle detection, ready-task ordering, dependency outputs in `context`, API-level dependency flow.
 - `tests/test_dispatch.py` (13 tests): SLA acknowledgement (<= 200 ms), idempotency, queue overflow, network timeouts (504), unreachable hosts (503), health status.
 - `tests/test_orchestrator.py` (20 tests): Whole-plan runs against real agent apps, dependency order, outputs passed on, every recovery rule (retry on another agent, busy waiting, timeout, give up), resending a failed task.
+- `tests/test_exporter.py`: Multi-file deliverable extraction, local disk export, and GitHub repository export.
+- `tests/test_quality.py`: Output quality gate checks (`empty_output`, `too_short`, `wrong_type`), strict worker validation, and orchestrator quality recovery.
+- `tests/test_regression.py`: Full Sprint 1 ? Sprint 5 cross-sprint regression suite (see [`docs/feature-test-matrix.md`](docs/feature-test-matrix.md)).
 - `tests/test_review.py` (8 tests): Review Agent capabilities, JSON decision validation (`approved`/`rejected`), empty/malformed review failure handling, end-to-end review rejection recovery, and health-monitoring offline failover.
 - `tests/test_selection.py` (11 tests): Capability-based routing algorithm, threshold filtering, score tie-breaking, skipping busy and offline agents, 404/503 handling, loading `agents.json` at startup.
