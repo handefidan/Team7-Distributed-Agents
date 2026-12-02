@@ -24,9 +24,9 @@ def _mock_ollama_transport() -> httpx.MockTransport:
                     },
                     {
                         "task_id": "T2",
-                        "title": "Write Tests",
-                        "category": "testing",
-                        "description": "Write API tests",
+                        "title": "Add Auth Endpoint",
+                        "category": "backend",
+                        "description": "Implement login endpoint",
                         "dependencies": ["T1"],
                         "required_capabilities": {"coding": 70, "reasoning": 70, "context": 50},
                     },
