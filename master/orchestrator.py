@@ -45,6 +45,8 @@ SendFn = Callable[[TaskSpec, set[str]], Awaitable[DispatchResult]]
 FetchResultFn = Callable[[AgentRegistration, UUID], Awaitable[dict | None]]
 # Reviews a completed task output; returns ("approved", reason) or ("rejected", reason).
 ReviewFn = Callable[[TaskSpec, str], Awaitable[tuple[str, str | None]]]
+# Validates output quality (empty, too_short, wrong_type); returns (valid, failure_reason).
+QualityFn = Callable[[TaskSpec, str], tuple[bool, str | None]]
 
 
 class RunReport(BaseModel):
@@ -86,6 +88,7 @@ async def run_task(
     fetch_result: FetchResultFn,
     settings: RunSettings,
     review_output: ReviewFn | None = None,
+    quality_check: QualityFn | None = None,
 ) -> None:
     """Run one task to completion, or mark it failed after the recovery rules are used up."""
     tried: set[str] = set()  # agents that already failed this task are not asked again
@@ -116,18 +119,23 @@ async def run_task(
         if sent.kind == "accepted":
             outcome, text = await _wait_for_result(sent.agent, task_uuid, fetch_result, settings)
             if outcome == "completed":
-                if review_output is not None:
-                    decision, reason = await review_output(spec, text or "")
-                    if decision == "rejected":
-                        outcome, text = "review_rejected", reason or "output rejected by review agent"
+                if quality_check is not None:
+                    qc_ok, qc_reason = quality_check(spec, text or "")
+                    if not qc_ok:
+                        outcome, text = "quality_rejected", qc_reason or "output failed quality validation"
+                if outcome == "completed":
+                    if review_output is not None:
+                        decision, reason = await review_output(spec, text or "")
+                        if decision == "rejected":
+                            outcome, text = "review_rejected", reason or "output rejected by review agent"
+                        else:
+                            dep.record_attempt(task_uuid, agent_id, "completed", reason)
+                            dep.mark_completed(task_uuid, text)
+                            return
                     else:
-                        dep.record_attempt(task_uuid, agent_id, "completed", reason)
+                        dep.record_attempt(task_uuid, agent_id, "completed")
                         dep.mark_completed(task_uuid, text)
                         return
-                else:
-                    dep.record_attempt(task_uuid, agent_id, "completed")
-                    dep.mark_completed(task_uuid, text)
-                    return
         else:  # rejected | unreachable
             outcome, text = sent.kind, sent.detail
 
@@ -145,6 +153,7 @@ async def run_plan(
     fetch_result: FetchResultFn,
     settings: RunSettings | None = None,
     review_output: ReviewFn | None = None,
+    quality_check: QualityFn | None = None,
 ) -> RunReport:
     """Run every task of the plan in dependency order. Independent tasks run at the same time."""
     settings = settings or RunSettings()
@@ -157,7 +166,9 @@ async def run_plan(
             if task.task_uuid not in started:
                 started.add(task.task_uuid)
                 running[
-                    asyncio.create_task(run_task(dep, task.task_uuid, send, fetch_result, settings, review_output))
+                    asyncio.create_task(
+                        run_task(dep, task.task_uuid, send, fetch_result, settings, review_output, quality_check)
+                    )
                 ] = task.task_uuid
         if not running:
             break
