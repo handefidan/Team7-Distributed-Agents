@@ -24,6 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field, ValidationError
 
+from master.classify import required_capabilities
 from master.decompose import DecomposeResponse, decompose_requirement
 from master.dependency import CyclicDependencyError, DependencyManager, MappedTask
 from master.exporter import (
@@ -35,10 +36,10 @@ from master.exporter import (
     publish_to_github,
     slugify,
 )
+from master.orchestrator import DispatchResult, RunReport, RunSettings, _wait_for_result, run_plan
+from master.reporting import AgentPerformanceReport, build_agent_report, render_markdown_report
 from master.selection import AgentStatus, fetch_statuses, qualifying_agents
 from shared.network import get_tailscale_peers
-from master.classify import required_capabilities
-from master.orchestrator import DispatchResult, RunReport, RunSettings, _wait_for_result, run_plan
 from shared.schemas import (
     AckStatus,
     AgentRegistration,
@@ -74,6 +75,7 @@ def run_settings_from_env() -> RunSettings:
         poll_interval_seconds=float(os.getenv("RESULT_POLL_INTERVAL_SECONDS", d.poll_interval_seconds)),
         result_timeout_seconds=float(os.getenv("TASK_RESULT_TIMEOUT_SECONDS", d.result_timeout_seconds)),
     )
+
 
 logger = logging.getLogger("master")
 
@@ -160,7 +162,8 @@ def create_app(
                 "status": response.status_code,
                 "ms": round((time.perf_counter() - started) * 1000, 1),
             })
-        return response 
+        return response
+
     ollama_client = httpx.AsyncClient(
         base_url=OLLAMA_BASE_URL, transport=ollama_transport, timeout=OLLAMA_TIMEOUT_SECONDS
     )
@@ -268,7 +271,7 @@ def create_app(
             return dep_manager.register_decomposition(decomp)
         except CyclicDependencyError as exc:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc))
-    
+
     @app.post("/api/v1/agents", response_model=AgentRegistration, status_code=status.HTTP_201_CREATED)
     def register_agent(agent: AgentRegistration) -> AgentRegistration:
         agents[agent.agent_id] = agent
@@ -404,7 +407,7 @@ def create_app(
         """Marks a task as failed; tasks that depend on it stay blocked."""
         dep_manager.mark_failed(task_id)
         return {"task_id": str(task_id), "status": "failed"}
-    
+
     # ---- running a whole plan (Sprint 4 Week 7) ----
     settings = run_settings or run_settings_from_env()
     run_state: dict = {"task": None, "report": RunReport(), "github_publish": None}
@@ -565,6 +568,25 @@ def create_app(
     def plan_tasks() -> list[MappedTask]:
         """Every task of the plan with its status, output and attempt history."""
         return list(dep_manager.tasks.values())
+
+    @app.get("/api/v1/reports/agents", response_model=AgentPerformanceReport)
+    def agent_quality_speed_report() -> AgentPerformanceReport:
+        """Generates a comparative quality and speed report across registered agents."""
+        return build_agent_report(
+            dep_manager.tasks,
+            agents,
+            project_title=dep_manager.project_title,
+        )
+
+    @app.get("/api/v1/reports/agents/markdown", response_class=PlainTextResponse)
+    def agent_quality_speed_report_markdown() -> str:
+        """Returns the agent quality and speed comparison as a Markdown table."""
+        report = build_agent_report(
+            dep_manager.tasks,
+            agents,
+            project_title=dep_manager.project_title,
+        )
+        return render_markdown_report(report)
 
     @app.get("/api/v1/tasks", response_model=list[DispatchRecord])
     def list_tasks() -> list[DispatchRecord]:
