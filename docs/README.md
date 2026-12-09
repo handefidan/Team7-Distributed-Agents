@@ -7,7 +7,7 @@ All project specifications, architecture diagrams, API contracts, quality gates,
 - [Requirements Specification](requirements-specification.md)
 - [Task Capability Mapping](task-capability-mapping.md)
 - [Model Evaluation Criteria](model-evaluation-criteria.md)
-- [Demo Scenario Walkthrough](demo-scenario.md) · [Dashboard Screenshot](screenshot-2026-10-07.png)
+- [Demo Scenario Walkthrough](demo-scenario.md) · [Dashboard Screenshot](dashboard-screenshot.png) · [Early model notes, Sprint 1](screenshot-2026-10-07.png)
 
 ## 2. API Contracts & Reliability
 - [Task Dispatch API Contract (v1.0)](api/task-dispatch-contract.md)

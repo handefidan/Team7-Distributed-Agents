@@ -57,3 +57,17 @@ If the local model is not available, decomposition falls back to a fixed five-ta
 | One agent service per computer | Matches the course idea: each computer has its own LLM and strengths. |
 | Fallback decomposition | The master keeps working when the model is down. |
 | Pydantic schemas shared by master and agents | The message format is the same in code and in the documentation. |
+
+## 6. Conflict resolution
+
+Several agents work on one project at the same time, so the master prevents or resolves these conflicts:
+
+| Conflict | How it is resolved | Where |
+|---|---|---|
+| Two ready tasks pick the same idle agent at the same moment | Agent selection and sending run under one lock (`dispatch_lock`), so only one task gets the idle agent; the other picks the next one or waits | `master/main.py` (`select_and_dispatch`, `review_output`) |
+| A task would start before the work it builds on exists | Dependency guard: a task is sent only when all its prerequisites are `completed`; their outputs are passed in `context` so agents build on each other's results instead of contradicting them | `master/dependency.py` |
+| Contradictory or circular task order from the model | Dependency cycles are rejected with `422`; unknown dependency labels are ignored and logged | `master/dependency.py` |
+| Two agents disagree on a result (a reviewer rejects a worker's output) | The output is not accepted; the task moves to another agent within the 3-attempt limit | `master/orchestrator.py`, `docs/error-recovery.md` |
+| Two agents write a file with the same path | When the outputs are integrated, the later file is renamed (`app.py` → `app_2.py`) so nothing is overwritten; every file is placed in its domain folder (`backend/`, `frontend/`, `sql/`, `tests/`, `docs/`, …) and aliases such as `db/` are normalised | `master/exporter.py` (`extract_project_files`) |
+| Several README files | An agent-written `README.md` is kept and the project structure is appended; otherwise one is generated listing which agent wrote which files | `master/exporter.py` |
+
