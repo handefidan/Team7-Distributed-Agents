@@ -516,7 +516,7 @@ def build_preview_html(files: dict[str, str], project_title: str = "Generated Pr
 
         if js_files:
             js_bundle = "\n".join(
-                f"// {p}\n{c.replace('</script>', '<\\/script>')}" for p, c in js_files.items()
+        f"// {p}\n{c.replace('</script>', '<' + chr(92) + '/script>')}" for p, c in js_files.items()
             )
             script_tag = f"\n<script>\n{js_bundle}\n</script>\n"
             if "</body>" in doc.lower():
