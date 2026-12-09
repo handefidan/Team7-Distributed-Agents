@@ -1,0 +1,190 @@
+{
+  "scenario": 1,
+  "scenario_name": "Single-Agent Baseline",
+  "run": 2,
+  "timestamp": "2026-12-09T19:44:01",
+  "total_plan_ms": 31663.61,
+  "report": {
+    "finished": true,
+    "completed": [
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5"
+    ],
+    "failed": [],
+    "blocked": []
+  },
+  "tasks": [
+    {
+      "task_uuid": "343addf1-c3e9-422f-be69-5677d18cb3c3",
+      "label": "T1",
+      "title": "Database Schema Design",
+      "category": "database",
+      "description": "Write a concise SQLite schema with CREATE TABLE statements for books, members, and loans.",
+      "dependency_uuids": [],
+      "required_capabilities": {
+        "coding": 70,
+        "reasoning": 80,
+        "context": 0
+      },
+      "status": "completed",
+      "output": "We are creating a SQLite schema for books, members, and loans.\n We'll have:\n   - books: table with columns: id (primary key), title, author, year\n   - members: table with columns: id (primary key), name, email\n   - loans: table with columns: id (primary key), book_id (foreign key to books.id), member_id (foreign key to members.id), loan_date, return_date (nullable)\n\n We'll create three SQL files: \n   sql/books.sql\n   sql/members.sql\n   sql/loans.sql\n\n But note: the task says to output ONLY clean, runnable source code with no explanations. \n And each file should be prefixed with: === FILE: sql/<filename> ===\n\n However, the instruction says: \"place every file inside 'sql/'\". But we are writing the content of the files.\n\n Since we are to output the code for the files, we write:\n\n For each file, we write:\n   === FILE: sql/books.sql ===\n   CREATE TABLE books (...);\n\n But note: the task says \"Prefix each file with a line: === FILE: sql/<filename> ===\"\n\n However, the problem says: \"place every file inside 'sql/'\". But we are generating the content as strings.\n\n Let's do:\n\n   === FILE: sql/books.sql ===\n   CREATE TABLE books (\n        id INTEGER PRIMARY KEY AUTOINCREMENT,\n        title TEXT NOT NULL,\n        author TEXT NOT NULL,\n        year INTEGER\n   );\n\n   === FILE: sql/members.sql ===\n   CREATE TABLE members (\n        id INTEGER PRIMARY KEY AUTOINCREMENT,\n        name TEXT NOT NULL,\n        email TEXT UNIQUE\n   );\n\n   === FILE:: sql/loans.sql ===\n   CREATE TABLE loans (\n        id INTEGER PRIMARY KEY AUTOINCREMENT,\n        book_id INTEGER NOT NULL,\n        member_id INTEGER NOT NULL,\n        loan_date TEXT NOT NULL,  -- We can use DATE, but for simplicity in SQLite we use TEXT (ISO format) or we can use DATETIME. Let's use TEXT for simplicity as the problem doesn't specify.\n        return_date TEXT,  -- nullable\n        FOREIGN KEY (book_id) REFERENCES books(id),\n        FOREIGN",
+      "assigned_agent": "agent-qwen-coder",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-coder",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:43:29.357018Z",
+        "dispatched_at": "2026-12-09T16:43:29.362093Z",
+        "completed_at": "2026-12-09T16:43:35.396551Z",
+        "queue_wait_ms": 5.07,
+        "round_trip_ms": 1.79,
+        "execution_ms": 6034.46,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "9369930f-ef65-44eb-8b42-7f3c2209b9f3",
+      "label": "T2",
+      "title": "Backend REST APIs",
+      "category": "backend",
+      "description": "Write a concise FastAPI module with GET /books, POST /books, and POST /loans endpoints.",
+      "dependency_uuids": [
+        "343addf1-c3e9-422f-be69-5677d18cb3c3"
+      ],
+      "required_capabilities": {
+        "coding": 80,
+        "reasoning": 70,
+        "context": 0
+      },
+      "status": "completed",
+      "output": "We are given a task to write a FastAPI module with specific endpoints and also to output SQL files in the 'sql' directory (but note the rules say to output the files with prefix in the backend directory? Let me re-read the rules).\n\nHowever, the rules state: \"Prefix each file with a line: === FILE: backend/<filename> ===\"\n\nBut the context says: \"We'll create three SQL files: sql/books.sql, sql/members.sql, sql/loans.sql\"\n\nBut the task says: \"place every file inside 'sql/'\" (in the context) but the rules say: \"Prefix each file with a line: === FILE: backend/<filename> ===\"\n\nThis is confusing.\n\nLet me re-read the task:\n\n\"Task type: backend\nTitle: Backend REST APIs\nDescription: Write a concise FastAPI module with GET /books, POST /books, and POST /loans endpoints.\"\n\nAnd the context says we have to create three SQL files (in the sql directory) but the rules for output say: \"Prefix each file with a line: === FILE: backend/<filename> ===\"\n\nWait, the rules say: \"Output ONLY clean, runnable source code with no explanations or conversational text. Prefix each file with a line: === FILE: backend/<filename> ===\"\n\nBut the context says: \"We'll create three SQL files: sql/books.sql, sql/members.sql, sql/loans.sql\"\n\nSo the problem is: we have two things to output?\n1. The FastAPI module (a Python file in the backend directory)\n2. The SQL files (in the sql directory)\n\nBut the rules say: \"Prefix each file with a line: === FILE: backend/<filename> ===\"\n\nThis implies that the output should be a set of files, each prefixed by the line. However, the context says the SQL files are in 'sql/'.\n\nBut note: the problem says: \"place every file inside 'sql/'\" (for the SQL files) but the output rule says to prefix with \"backend/<filename>\".\n\nLet me try to interpret:\n\nThe task says: \"Write a concise FastAPI module\" (so that's one Python file)",
+      "assigned_agent": "agent-qwen-coder",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-coder",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:43:35.396568Z",
+        "dispatched_at": "2026-12-09T16:43:35.400639Z",
+        "completed_at": "2026-12-09T16:43:41.429619Z",
+        "queue_wait_ms": 4.07,
+        "round_trip_ms": 1.95,
+        "execution_ms": 6028.98,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "0c1ae6bc-b75d-4c03-8cb5-f3742290e4a9",
+      "label": "T3",
+      "title": "Frontend UI",
+      "category": "frontend",
+      "description": "Write a compact single-file HTML/CSS/JS page to list books and borrow a book.",
+      "dependency_uuids": [
+        "9369930f-ef65-44eb-8b42-7f3c2209b9f3"
+      ],
+      "required_capabilities": {
+        "coding": 80,
+        "reasoning": 0,
+        "context": 70
+      },
+      "status": "completed",
+      "output": "Okay, let me try to figure out what the user needs here. The task is a frontend UI that lists books and allows borrowing a book. The user specified that it should be a single-file HTML/CSS/JS page. They also mentioned the context, but I think that context is more about backend stuff which isn't relevant here since this is a frontend task.\n\nWait, the context says: \"Task type: frontend\" so the focus is on the frontend. The user wants a compact single-file HTML/CSS/JS page. So I need to create one HTML file that includes CSS and JS inline.\n\nThe rules say to output ONLY clean, runnable source code with no explanations, and prefix each file with \"=== FILE: frontend/<filename> ===\". Since it's a single file, the filename would be something like index.html. But the user said \"single-file HTML/CSS/JS\", so probably all in one HTML file.\n\nWait, the rule says \"place every file inside 'frontend/'\". But since it's a single file, the filename would be frontend/index.html? Or maybe the user wants the file to be in the frontend directory, but since it's a single file, the output should be a string that starts with \"=== FILE: frontend/index.html ===\".\n\nLet me check the rules again: \"Prefix each file with a line: === FILE: frontend/<filename> === (place every file inside 'frontend/')\".\n\nSo the output should be a code block starting with \"=== FILE: frontend/index.html ===\" followed by the HTML content.\n\nThe HTML should have a list of books and a form to borrow a book. Since it's a single file, I'll write the HTML with inline CSS and JS.\n\nI need to make sure it's compact. Let's think: the HTML will have a title, a list of books (maybe with some dummy data), and a form to borrow a book. The JS will handle the form submission, but since it's a frontend, it's just a mock. The user didn't specify backend, so it's a static page.\n\nWait, the task says \"borrow a book\" but since it's frontend, maybe it's a mock. So the form",
+      "assigned_agent": "agent-qwen-coder",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-coder",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:43:41.429634Z",
+        "dispatched_at": "2026-12-09T16:43:41.432766Z",
+        "completed_at": "2026-12-09T16:43:47.972220Z",
+        "queue_wait_ms": 3.13,
+        "round_trip_ms": 1.68,
+        "execution_ms": 6539.45,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "d20aa91e-35f7-46fc-92b1-6579e934ca33",
+      "label": "T4",
+      "title": "Automated Tests",
+      "category": "testing",
+      "description": "Write 3 concise pytest unit tests covering book listing, creation, and loan creation.",
+      "dependency_uuids": [
+        "9369930f-ef65-44eb-8b42-7f3c2209b9f3",
+        "0c1ae6bc-b75d-4c03-8cb5-f3742290e4a9"
+      ],
+      "required_capabilities": {
+        "coding": 70,
+        "reasoning": 80,
+        "context": 0
+      },
+      "status": "completed",
+      "output": "We are given a task type: testing\n Title: Automated Tests\n Description: Write 3 concise pytest unit tests covering book listing, creation, and loan creation.\n\n The rules say: Output ONLY clean, runnable source code with no explanations or conversational text. Prefix each file with a line: === FILE: tests/<filename> === (place every file inside 'tests/').\n\n However, note that the context provided in the problem (T2 and T3) is about a different task (backend and frontend) but we are now doing a testing task.\n\n Since the task is to write 3 concise pytest unit tests, we need to create a test file (or files) in the 'tests' directory.\n\n The problem says: \"Write 3 concise pytest unit tests covering book listing, creation, and loan creation.\"\n\n We are to output only the test code with the prefix.\n\n Let's assume we are writing a single test file for these tests. The problem says \"3 concise pytest unit tests\", so we can have one file with 3 tests.\n\n But note: the rules say \"place every file inside 'tests/'\". So we are to output a file in the tests directory.\n\n We'll create one test file: tests/test_books.py\n\n However, the problem says \"3 concise pytest unit tests\", so we'll write 3 tests in one file.\n\n Steps:\n 1. We'll create a file named `test_books.py` in the `tests` directory.\n 2. The file should be prefixed with: `=== FILE: tests/test_books.py ===`\n 3. The content of the file should be a pytest test module.\n\n But note: the problem says \"concrete\" tests. Since we don't have the actual application, we have to assume a minimal setup.\n\n However, the context of the problem (from T2) mentions a FastAPI backend and SQL files. But for the tests, we are to write unit tests. We are not given the actual code, so we have to write tests that would work in a typical scenario.\n\n Since the problem says \"concrete\", we can write tests that use a test client for a FastAPI app (if we assume the backend is FastAPI) but the",
+      "assigned_agent": "agent-qwen-coder",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-coder",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:43:47.972248Z",
+        "dispatched_at": "2026-12-09T16:43:47.976918Z",
+        "completed_at": "2026-12-09T16:43:54.508160Z",
+        "queue_wait_ms": 4.67,
+        "round_trip_ms": 2.04,
+        "execution_ms": 6531.24,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "f4fc0fd4-8a80-44a1-8f14-ab2e03c11154",
+      "label": "T5",
+      "title": "Documentation",
+      "category": "documentation",
+      "description": "Write a concise README.md explaining setup, SQL loading, backend startup, and tests.",
+      "dependency_uuids": [
+        "9369930f-ef65-44eb-8b42-7f3c2209b9f3"
+      ],
+      "required_capabilities": {
+        "coding": 0,
+        "reasoning": 70,
+        "context": 80
+      },
+      "status": "completed",
+      "output": "We are given a task to write a README.md for a project that has:\n - A FastAPI backend (in the `backend/` directory)\n - Three SQL files: `sql/books.sql`, `sql/members.sql`, `sql/lo: loans.sql` (but note: the context says `loans.sql`)\n\n However, the rules for output say: \"Prefix each file with a line: === FILE: backend/<filename> ===\"\n\n But the task is to write a README.md. The README.md itself is a file that we must output with the prefix: `=== FILE: README.md ===`\n\n The problem states: \"Write a concise README.md\"\n\n Steps:\n 1. We are to write a README.md file that starts with: `=== FILE: README.md ===`\n 2. The README must have the sections as described.\n\n Important: The context says we have three SQL files in the `sql/` directory. But note the rule for output: we must prefix each file we output with `=== FILE: backend/<filename> ===`? \n\n However, the task is for the README.md. The README.md is a single file. So we output:\n   === FILE: README.md ===\n\n Then the content of the README.md.\n\n But note: the problem says \"Output ONLY clean, runnable source code with no explanations or conversational text\". However, the README.md is the output we are writing. And the rule says: \"Prefix each file with a line: === FILE: backend/<filename> ===\"\n\n So for the README.md, we write:\n   === FILE: README.md ===\n\n Then the actual markdown content.\n\n However, the problem says: \"Task type: documentation\" and the title is \"Documentation\". So we are to output the README.md.\n\n Let's structure the README.md content.\n\n Sections:\n\n 1. Project Overview & Architecture\n 2. Prerequisites & Installation (dependencies, environment variables)\n 3. Database Setup (how to run the SQL files in `sql/`)\n 4. How to Run the System (exact commands to start the `backend/` server and open/run `frontend/`)\n 5. How to Run Tests (`tests/`)\n 6",
+      "assigned_agent": "agent-qwen-coder",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-coder",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:43:41.429638Z",
+        "dispatched_at": "2026-12-09T16:43:54.477551Z",
+        "completed_at": "2026-12-09T16:44:01.020011Z",
+        "queue_wait_ms": 13047.91,
+        "round_trip_ms": 4.31,
+        "execution_ms": 6542.46,
+        "attempt_count": 1
+      }
+    }
+  ]
+}

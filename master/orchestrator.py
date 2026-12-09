@@ -1,4 +1,4 @@
-﻿"""Runs a decomposed plan end to end (Sprint 4, Week 7-8).
+"""Runs a decomposed plan end to end (Sprint 4, Week 7-8).
 
 The loop the master follows for every task of a plan:
 
@@ -24,10 +24,10 @@ from shared.schemas import AgentRegistration, TaskSpec
 @dataclass
 class RunSettings:
     max_attempts: int = 3  # tries per task, each on a different agent
-    busy_wait_seconds: float = 2.0  # pause when every suitable agent is busy
-    max_busy_wait_seconds: float = 120.0  # give up waiting for a free agent after this
+    busy_wait_seconds: float = 1.5  # pause when every suitable agent is busy
+    max_busy_wait_seconds: float = 180.0  # give up waiting for a free agent after this
     poll_interval_seconds: float = 1.0  # how often the agent's result is asked for
-    result_timeout_seconds: float = 300.0  # an attempt without a result after this counts as failed
+    result_timeout_seconds: float = 240.0  # an attempt without a result after this counts as failed
     max_result_errors: int = 3  # consecutive unreachable result polls before the attempt fails
 
 

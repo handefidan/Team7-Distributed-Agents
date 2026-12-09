@@ -31,8 +31,10 @@ class Attempt(BaseModel):
 
 
 class TaskMetrics(BaseModel):
+    ready_at: datetime | None = None
     dispatched_at: datetime | None = None
     completed_at: datetime | None = None
+    queue_wait_ms: float | None = None
     round_trip_ms: float | None = None
     execution_ms: float | None = None
     attempt_count: int = 0
@@ -125,6 +127,7 @@ class DependencyManager:
                 dependency_uuids=dep_uuids,
                 required_capabilities=subtask.required_capabilities,
                 status=initial_status,
+                metrics=TaskMetrics(ready_at=_utcnow() if initial_status == TaskLifecycleStatus.PENDING else None),
             )
             self.tasks[task_uuid] = mapped
             mapped_list.append(mapped)
@@ -162,7 +165,11 @@ class DependencyManager:
             if agent_id:
                 task.assigned_agent = agent_id
             if task.metrics.dispatched_at is None:
-                task.metrics.dispatched_at = _utcnow()
+                now = _utcnow()
+                task.metrics.dispatched_at = now
+                if task.metrics.ready_at is not None:
+                    wait_delta = (now - task.metrics.ready_at).total_seconds() * 1000
+                    task.metrics.queue_wait_ms = round(max(0.0, wait_delta), 2)
             if round_trip_ms is not None:
                 task.metrics.round_trip_ms = round_trip_ms
 
@@ -190,8 +197,10 @@ class DependencyManager:
         for task in self.tasks.values():
             if task.status == TaskLifecycleStatus.FAILED:
                 task.status = TaskLifecycleStatus.PENDING
+                task.metrics.ready_at = _utcnow()
                 task.metrics.dispatched_at = None
                 task.metrics.completed_at = None
+                task.metrics.queue_wait_ms = None
                 task.metrics.execution_ms = None
                 count += 1
         for task in self.tasks.values():
@@ -201,6 +210,7 @@ class DependencyManager:
                 if d in self.tasks
             ):
                 task.status = TaskLifecycleStatus.BLOCKED
+                task.metrics.ready_at = None
         return count
 
     def mark_failed(self, task_uuid: UUID) -> None:
@@ -243,6 +253,7 @@ class DependencyManager:
         for task in self.tasks.values():
             if task.status == TaskLifecycleStatus.BLOCKED and self.is_ready_for_dispatch(task.task_uuid):
                 task.status = TaskLifecycleStatus.PENDING
+                task.metrics.ready_at = _utcnow()
 
     def get_ready_tasks(self) -> list[MappedTask]:
         return [

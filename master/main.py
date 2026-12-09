@@ -53,8 +53,8 @@ from shared.schemas import (
     infer_capabilities,
 )
 
-AGENT_TIMEOUT_SECONDS = float(os.getenv("AGENT_TIMEOUT_SECONDS", "5"))
-AGENT_HEALTH_TIMEOUT_SECONDS = float(os.getenv("AGENT_HEALTH_TIMEOUT_SECONDS", "2"))
+AGENT_TIMEOUT_SECONDS = float(os.getenv("AGENT_TIMEOUT_SECONDS", "10"))
+AGENT_HEALTH_TIMEOUT_SECONDS = float(os.getenv("AGENT_HEALTH_TIMEOUT_SECONDS", "3"))
 AGENTS_FILE = os.getenv(
     "MASTER_AGENTS_FILE", str(Path(__file__).resolve().parent.parent / "backend" / "agents.json")
 )
@@ -194,6 +194,58 @@ def create_app(
             else next((m for m in installed if m.startswith(OLLAMA_MODEL)), installed[0])
         )
         return {"available": bool(installed), "models": installed, "default_model": default_model}
+
+    class WarmupPayload(BaseModel):
+        models: list[str] = Field(default_factory=list)
+        keep_alive: str = "30m"
+
+    @app.post("/api/v1/system/warmup")
+    async def warmup_models(payload: WarmupPayload | None = None):
+        """Pre-load Ollama models into memory before a demo or measurement run so the first task
+        avoids cold-start latency."""
+        req = payload or WarmupPayload()
+        target_models = req.models or await list_ollama_models()
+        if not target_models:
+            return {"warmed": [], "message": "No local Ollama models found"}
+
+        results: list[dict] = []
+        for model in target_models:
+            t0 = time.perf_counter()
+            body: dict = {
+                "model": model,
+                "prompt": "Reply with OK.",
+                "stream": False,
+                "keep_alive": req.keep_alive,
+                "options": {"num_predict": 4},
+            }
+            if model.lower().startswith("qwen3"):
+                body["think"] = False
+            try:
+                resp = await ollama_client.post("/api/generate", json=body, timeout=180.0)
+                resp.raise_for_status()
+                results.append({
+                    "model": model,
+                    "status": "warm",
+                    "warmup_ms": round((time.perf_counter() - t0) * 1000, 1),
+                })
+            except Exception as exc:
+                results.append({
+                    "model": model,
+                    "status": "error",
+                    "error": str(exc),
+                    "warmup_ms": round((time.perf_counter() - t0) * 1000, 1),
+                })
+        return {"warmed": results, "keep_alive": req.keep_alive}
+
+    @app.post("/api/v1/plan/register", response_model=list[MappedTask])
+    def register_plan(decomp: DecomposeResponse) -> list[MappedTask]:
+        """Register an explicit DecomposeResponse DAG directly (useful for reproducible benchmarks)."""
+        try:
+            dep_manager.reset()
+            run_state["github_publish"] = None
+            return dep_manager.register_decomposition(decomp)
+        except CyclicDependencyError as exc:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc))
 
     @app.post("/api/v1/requirements/decompose", response_model=DecomposeResponse)
     async def decompose(payload: RequirementPayload) -> DecomposeResponse:

@@ -35,11 +35,14 @@ answered as duplicates), so a fixed model or a freed queue is enough.
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `AGENT_TIMEOUT_SECONDS` | 10 | HTTP timeout for dispatch/result requests over Tailscale |
+| `AGENT_HEALTH_TIMEOUT_SECONDS` | 3 | HTTP timeout for worker `/health` checks |
+| `OLLAMA_TIMEOUT_SECONDS` | 180 | Per-task local Ollama inference timeout on workers |
 | `MAX_TASK_ATTEMPTS` | 3 | Tries per task, each on a different agent |
-| `BUSY_WAIT_SECONDS` | 2 | Pause between checks when all suitable agents are busy |
-| `MAX_BUSY_WAIT_SECONDS` | 120 | Total waiting time for a free agent |
+| `BUSY_WAIT_SECONDS` | 1.5 | Pause between checks when all suitable agents are busy |
+| `MAX_BUSY_WAIT_SECONDS` | 180 | Total waiting time for a free agent |
 | `RESULT_POLL_INTERVAL_SECONDS` | 1 | How often the agent's result is asked for |
-| `TASK_RESULT_TIMEOUT_SECONDS` | 300 | Time an agent gets to finish one task (small models are slow: raise it if needed) |
+| `TASK_RESULT_TIMEOUT_SECONDS` | 240 | Time an agent gets to finish one task (`OLLAMA_TIMEOUT_SECONDS + 60s` margin) |
 
 ## How to see what happened
 

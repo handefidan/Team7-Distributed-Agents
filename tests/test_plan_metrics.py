@@ -102,6 +102,8 @@ def test_plan_tasks_exposes_metrics_across_lifecycle():
         assert m_t1_disp["dispatched_at"] is not None
         assert isinstance(m_t1_disp["round_trip_ms"], float)
         assert m_t1_disp["round_trip_ms"] >= 0
+        assert isinstance(m_t1_disp["queue_wait_ms"], float)
+        assert m_t1_disp["queue_wait_ms"] >= 0
 
         comp_t1 = client.post(f"/api/v1/tasks/{t1_uuid}/complete", json={"output": "API ready"})
         assert comp_t1.status_code == 200
@@ -122,3 +124,26 @@ def test_plan_tasks_exposes_metrics_across_lifecycle():
         assert m_t2_fail["completed_at"] is not None
         assert isinstance(m_t2_fail["execution_ms"], float)
         assert m_t2_fail["execution_ms"] >= 0
+
+
+def test_warmup_endpoint_preloads_models():
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "qwen3:4b"}, {"name": "llama3.2:3b"}]})
+        if request.url.path == "/api/generate":
+            body = json.loads(request.content)
+            seen.append(body["model"])
+            assert body.get("keep_alive") == "30m"
+            return httpx.Response(200, json={"response": "OK"})
+        return httpx.Response(404)
+
+    app = create_app(ollama_transport=httpx.MockTransport(handler), agents_file=None)
+    with TestClient(app) as client:
+        res = client.post("/api/v1/system/warmup")
+        assert res.status_code == 200
+        body = res.json()
+        assert len(body["warmed"]) == 2
+        assert all(w["status"] == "warm" for w in body["warmed"])
+        assert seen == ["qwen3:4b", "llama3.2:3b"]

@@ -46,7 +46,7 @@ class AgentSettings:
     supported_types: set[TaskType] = field(default_factory=lambda: set(TaskType))
     max_queue: int = 5
     ollama_base_url: str = "http://localhost:11434"
-    ollama_timeout_seconds: float = 300.0
+    ollama_timeout_seconds: float = 180.0
     master_url: str | None = None
     agent_port: int = 8001
     strict_output_quality: bool = False
@@ -232,6 +232,9 @@ def create_app(
     async def run_task(task: TaskMessage) -> None:
         results[task.task_id] = TaskResult(task_id=task.task_id, status=ExecutionStatus.RUNNING)
         payload: dict = {"model": settings.model, "prompt": _build_prompt(task), "stream": False}
+        num_predict = int(os.getenv("OLLAMA_NUM_PREDICT", "0"))
+        if num_predict > 0:
+            payload["options"] = {"num_predict": num_predict}
         if settings.model.lower().startswith("qwen3"):
             payload["think"] = False
         try:

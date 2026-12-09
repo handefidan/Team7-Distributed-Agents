@@ -1,0 +1,118 @@
+{
+  "scenario": 4,
+  "scenario_name": "Failover & Review Recovery",
+  "run": 1,
+  "timestamp": "2026-12-09T19:52:57",
+  "total_plan_ms": 13658.04,
+  "report": {
+    "finished": true,
+    "completed": [],
+    "failed": [
+      "T1"
+    ],
+    "blocked": [
+      "T2",
+      "T3"
+    ]
+  },
+  "tasks": [
+    {
+      "task_uuid": "8def4313-68d6-4595-a459-ed9f30c3ba7a",
+      "label": "T1",
+      "title": "Task Table SQL",
+      "category": "database",
+      "description": "Write a concise SQLite CREATE TABLE tasks (id, title, done) script.",
+      "dependency_uuids": [],
+      "required_capabilities": {
+        "coding": 70,
+        "reasoning": 80,
+        "context": 0
+      },
+      "status": "failed",
+      "output": null,
+      "assigned_agent": "agent-backup-worker",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-reasoner",
+          "outcome": "unreachable",
+          "detail": "agent stopped answering while the task was running"
+        },
+        {
+          "agent_id": "agent-qwen-coder",
+          "outcome": "review_rejected",
+          "detail": "Task deliverable does not meet the required conciseness as SQLite can use a boolean data type, but it was chosen to use an integer instead, and the 'done' column is missing a NOT NULL constraint for title."
+        },
+        {
+          "agent_id": "agent-backup-worker",
+          "outcome": "review_rejected",
+          "detail": "The 'done' column should be an INTEGER NOT NULL, because SQLite does not support default values for NOT NULL columns."
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:52:43.582733Z",
+        "dispatched_at": "2026-12-09T16:52:43.588492Z",
+        "completed_at": "2026-12-09T16:52:57.240948Z",
+        "queue_wait_ms": 5.76,
+        "round_trip_ms": 1.45,
+        "execution_ms": 13652.46,
+        "attempt_count": 3
+      }
+    },
+    {
+      "task_uuid": "4a340360-a221-4132-a9c5-b4d7242bf8d3",
+      "label": "T2",
+      "title": "Task CRUD API",
+      "category": "backend",
+      "description": "Write a concise FastAPI app with GET /tasks and POST /tasks.",
+      "dependency_uuids": [
+        "8def4313-68d6-4595-a459-ed9f30c3ba7a"
+      ],
+      "required_capabilities": {
+        "coding": 80,
+        "reasoning": 70,
+        "context": 0
+      },
+      "status": "blocked",
+      "output": null,
+      "assigned_agent": null,
+      "attempts": [],
+      "metrics": {
+        "ready_at": null,
+        "dispatched_at": null,
+        "completed_at": null,
+        "queue_wait_ms": null,
+        "round_trip_ms": null,
+        "execution_ms": null,
+        "attempt_count": 0
+      }
+    },
+    {
+      "task_uuid": "3effb2c6-77f8-4ffb-a858-20eebc972c15",
+      "label": "T3",
+      "title": "Task API Tests",
+      "category": "testing",
+      "description": "Write 2 concise pytest tests for GET /tasks and POST /tasks.",
+      "dependency_uuids": [
+        "4a340360-a221-4132-a9c5-b4d7242bf8d3"
+      ],
+      "required_capabilities": {
+        "coding": 70,
+        "reasoning": 80,
+        "context": 0
+      },
+      "status": "blocked",
+      "output": null,
+      "assigned_agent": null,
+      "attempts": [],
+      "metrics": {
+        "ready_at": null,
+        "dispatched_at": null,
+        "completed_at": null,
+        "queue_wait_ms": null,
+        "round_trip_ms": null,
+        "execution_ms": null,
+        "attempt_count": 0
+      }
+    }
+  ]
+}

@@ -2145,7 +2145,13 @@
         $("kpiRetriesSub").innerText = t("retriesSub")(retries);
 
         const durations = planTasks
-          .map((x) => x.duration_ms ?? x.execution_ms ?? x.timing?.duration_ms)
+          .map(
+            (x) =>
+              x.metrics?.execution_ms ??
+              x.duration_ms ??
+              x.execution_ms ??
+              x.timing?.duration_ms,
+          )
           .filter((v) => v != null);
         if (durations.length) {
           const sum = durations.reduce((a, b) => a + b, 0);
@@ -2213,9 +2219,14 @@
               })
               .join(" → ");
             const dur = fmtMs(
-              item.duration_ms ?? item.execution_ms ?? item.timing?.duration_ms,
+              item.metrics?.execution_ms ??
+                item.duration_ms ??
+                item.execution_ms ??
+                item.timing?.duration_ms,
             );
-            const qTime = fmtMs(item.queue_ms ?? item.timing?.queue_ms);
+            const qTime = fmtMs(
+              item.metrics?.queue_wait_ms ?? item.queue_ms ?? item.timing?.queue_ms,
+            );
             return `<div class="task-item ${esc(item.status)}">
           <div class="task-header">
             <div><strong style="font-family:var(--mono);color:var(--primary);">[${esc(item.label)}]</strong> <strong>${esc(item.title)}</strong> <span class="badge badge-type">${esc(item.category)}</span></div>

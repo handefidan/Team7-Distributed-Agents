@@ -1,0 +1,195 @@
+{
+  "scenario": 2,
+  "scenario_name": "Distributed Specialized Run",
+  "run": 5,
+  "timestamp": "2026-12-09T19:48:49",
+  "total_plan_ms": 53329.13,
+  "report": {
+    "finished": true,
+    "completed": [
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5"
+    ],
+    "failed": [],
+    "blocked": []
+  },
+  "tasks": [
+    {
+      "task_uuid": "929a7253-c48b-4086-9931-9c098db9b8ee",
+      "label": "T1",
+      "title": "Database Schema Design",
+      "category": "database",
+      "description": "Write a concise SQLite schema with CREATE TABLE statements for books, members, and loans.",
+      "dependency_uuids": [],
+      "required_capabilities": {
+        "coding": 70,
+        "reasoning": 80,
+        "context": 0
+      },
+      "status": "completed",
+      "output": "=== FILE: sql/schema.sql ===\nCREATE TABLE books (\n    book_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    title TEXT NOT NULL,\n    author TEXT NOT NULL,\n    isbn TEXT UNIQUE NOT NULL,\n    published_year INTEGER\n);\n\nCREATE TABLE members (\n    member_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    name TEXT NOT NULL,\n    email TEXT UNIQUE NOT NULL,\n    joined_date DATE DEFAULT CURRENT_DATE\n);\n\nCREATE TABLE loans (\n    loan_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    book_id INTEGER NOT NULL,\n    member_id INTEGER NOT NULL,\n    loan_date DATE DEFAULT CURRENT_DATE,\n    return_date DATE,\n    FOREIGN KEY (book_id) REFERENCES books(book_id),\n    FOREIGN KEY (member_id) REFERENCES members(member_id)\n);",
+      "assigned_agent": "agent-qwen-reasoner",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-reasoner",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:47:56.643114Z",
+        "dispatched_at": "2026-12-09T16:47:56.649702Z",
+        "completed_at": "2026-12-09T16:48:00.173741Z",
+        "queue_wait_ms": 6.59,
+        "round_trip_ms": 1.68,
+        "execution_ms": 3524.04,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "7e21155d-143b-44ac-8778-e8091aec5fa9",
+      "label": "T2",
+      "title": "Backend REST APIs",
+      "category": "backend",
+      "description": "Write a concise FastAPI module with GET /books, POST /books, and POST /loans endpoints.",
+      "dependency_uuids": [
+        "929a7253-c48b-4086-9931-9c098db9b8ee"
+      ],
+      "required_capabilities": {
+        "coding": 80,
+        "reasoning": 70,
+        "context": 0
+      },
+      "status": "completed",
+      "output": "=== FILE: backend/main.py ===\n```python\nfrom fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel\nfrom typing import List, Optional\nimport sqlite3\n\napp = FastAPI()\n\n# Database connection\ndef get_db():\n    conn = sqlite3.connect('library.db')\n    return conn\n\n# Pydantic models\nclass BookCreate(BaseModel):\n    title: str\n    author: str\n    isbn: str\n    published_year: Optional[int] = None\n\nclass BookResponse(BaseModel):\n    book_id: int\n    title: str\n    author: str\n    isbn: str\n    published_year: Optional[int] = None\n\nclass LoanCreate(BaseModel):\n    book_id: int\n    member_id: int\n\nclass LoanResponse(BaseModel):\n    loan_id: int\n    book_id: int\n    member_id: int\n    loan_date: str\n    return_date: Optional[str] = None\n\n# Initialize database\ndef init_db():\n    with get_db() as conn:\n        conn.executescript(\"\"\"\n            CREATE TABLE IF NOT EXISTS books (\n                book_id INTEGER PRIMARY KEY AUTOINCREMENT,\n                title TEXT NOT NULL,\n                author TEXT NOT NULL,\n                isbn TEXT UNIQUE NOT NULL,\n                published_year INTEGER\n            );\n            CREATE TABLE IF NOT EXISTS members (\n                member_id INTEGER PRIMARY KEY AUTOINCREMENT,\n                name TEXT NOT NULL,\n                email TEXT UNIQUE NOT NULL,\n                joined_date DATE DEFAULT CURRENT_DATE\n            );\n            CREATE TABLE IF NOT EXISTS loans (\n                loan_id INTEGER PRIMARY KEY AUTOINCREMENT,\n                book_id INTEGER NOT NULL,\n                member_id INTEGER NOT NULL,\n                loan_date DATE DEFAULT CURRENT_DATE,\n                return_date DATE,\n                FOREIGN KEY (book\n```",
+      "assigned_agent": "agent-qwen-reasoner",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-reasoner",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:48:00.173756Z",
+        "dispatched_at": "2026-12-09T16:48:00.179094Z",
+        "completed_at": "2026-12-09T16:48:08.231208Z",
+        "queue_wait_ms": 5.34,
+        "round_trip_ms": 1.74,
+        "execution_ms": 8052.11,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "8c68c254-ad01-471d-b663-a8107fe6a729",
+      "label": "T3",
+      "title": "Frontend UI",
+      "category": "frontend",
+      "description": "Write a compact single-file HTML/CSS/JS page to list books and borrow a book.",
+      "dependency_uuids": [
+        "7e21155d-143b-44ac-8778-e8091aec5fa9"
+      ],
+      "required_capabilities": {
+        "coding": 80,
+        "reasoning": 0,
+        "context": 70
+      },
+      "status": "completed",
+      "output": "=== FILE: frontend/index.html ===\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Library App</title>\n    <style>\n        body { font-family: Arial, sans-serif; margin: 20px; }\n        table { width: 100%; border-collapse: collapse; margin-top: 20px; }\n        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }\n        th { background-color: #f4f4f4; }\n        input, button { padding: 8px; font-size: 16px; }\n        button { margin-top: 10px; }\n    </style>\n</head>\n<body>\n    <h1>Library Books</h1>\n    <input type=\"text\" id=\"searchInput\" placeholder=\"Search by title or author\">\n    <button onclick=\"loadBooks()\">Search</button>\n    <table id=\"booksTable\">\n        <thead>\n            <tr>\n                <th>Title</th>\n                <th>Author</th>\n                <th>ISBN</th>\n                <th>Published Year</th>\n                <th>Action</th>\n            </tr>\n        </thead>\n        <tbody>\n            <!-- Books will be listed here -->\n        </tbody>\n    </table>\n\n    <script>\n        async function loadBooks() {\n            const search = document.getElementById('searchInput').value.trim();\n            const res = await fetch(`http://localhost:8000/books?search=${search}`);\n            const books = await res.json();\n            const tbody = document.querySelector('#booksTable tbody');\n            tbody.innerHTML = '';\n            books.forEach(book => {\n                const row = document.createElement('tr');\n                row.innerHTML = `\n                    <td>${book.title}</td>\n                    <td>${book.author}</td>\n                    <td>${book.isbn}</td>\n                    <td>${book.published_year || ''}</td>\n                    <td><button onclick=\"borrowBook(${book.book_id})\">Borrow</button></td>\n                `;\n                tbody.appendChild(row);\n",
+      "assigned_agent": "agent-qwen-reasoner",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-reasoner",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:48:08.231225Z",
+        "dispatched_at": "2026-12-09T16:48:08.237422Z",
+        "completed_at": "2026-12-09T16:48:18.820754Z",
+        "queue_wait_ms": 6.2,
+        "round_trip_ms": 1.87,
+        "execution_ms": 10583.33,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "8f872cb5-9b4c-45b7-bdb0-6478d9e599eb",
+      "label": "T4",
+      "title": "Automated Tests",
+      "category": "testing",
+      "description": "Write 3 concise pytest unit tests covering book listing, creation, and loan creation.",
+      "dependency_uuids": [
+        "7e21155d-143b-44ac-8778-e8091aec5fa9",
+        "8c68c254-ad01-471d-b663-a8107fe6a729"
+      ],
+      "required_capabilities": {
+        "coding": 70,
+        "reasoning": 80,
+        "context": 0
+      },
+      "status": "completed",
+      "output": "=== FILE: tests/test_books.py ===\n```python\nimport pytest\nimport requests\n\nBASE_URL = \"http://localhost:8000\"\n\ndef test_book_listing():\n    response = requests.get(f\"{BASE_URL}/books\")\n    assert response.status_code == 200\n    data = response.json()\n    assert isinstance(data, list)\n\ndef test_book_creation():\n    book_data = {\n        \"title\": \"Test Book\",\n        \"author\": \"Test Author\",\n        \"isbn\": \"1234567890\",\n        \"published_year\": 2020\n    }\n    response = requests.post(f\"{BASE_URL}/books\", json=book_data)\n    assert response.status_code == 201\n    created_book = response.json()\n    assert created_book[\"title\"] == book_data[\"title\"]\n    assert created_book[\"author\"] == book_data[\"author\"]\n    assert created_book[\"isbn\"] == book_data[\"isbn\"]\n    assert created_book[\"published_year\"] == book_data[\"published_year\"]\n\ndef test_loan_creation():\n    book_response = requests.post(f\"{BASE_URL}/books\", json={\n        \"title\": \"Loan Test Book\",\n        \"author\": \"Loan Test Author\",\n        \"isbn\": \"0987654321\",\n        \"published_year\": 2021\n    })\n    book_data = book_response.json()\n    book_id = book_data[\"book_id\"]\n\n    member_response = requests.post(f\"{BASE_URL}/members\", json={\n        \"name\": \"Test Member\",\n        \"email\": \"test@example.com\"\n    })\n    member_data = member_response.json()\n    member_id = member_data[\"member_id\"]\n\n    loan_data = {\n        \"book_id\": book_id,\n        \"member_id\": member_id\n    }\n    response = requests.post(f\"{BASE_URL}/loans\", json=loan_data)\n    assert response.status_code == 201\n    loan = response.json()\n    assert loan[\"book_id\"] == book_id\n    assert loan[\"member_id\"] == member_id\n```\n\n=== FILE: tests/test_members.py ===\n```python\nimport pytest\n",
+      "assigned_agent": "agent-qwen-reasoner",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-reasoner",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:48:18.820768Z",
+        "dispatched_at": "2026-12-09T16:48:18.825083Z",
+        "completed_at": "2026-12-09T16:48:42.433589Z",
+        "queue_wait_ms": 4.32,
+        "round_trip_ms": 1.28,
+        "execution_ms": 23608.51,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "5b33849c-7340-428c-8fa6-39ae451655ad",
+      "label": "T5",
+      "title": "Documentation",
+      "category": "documentation",
+      "description": "Write a concise README.md explaining setup, SQL loading, backend startup, and tests.",
+      "dependency_uuids": [
+        "7e21155d-143b-44ac-8778-e8091aec5fa9"
+      ],
+      "required_capabilities": {
+        "coding": 0,
+        "reasoning": 70,
+        "context": 80
+      },
+      "status": "completed",
+      "output": "=== FILE: README.md ===\n\n# Project Overview & Architecture\n\nThis is a FastAPI-based application that manages a library's inventory and loan system. The backend is built using Python and SQLite, while the frontend is not included in this project.\n\nThe application consists of two main parts:\n\n1. Backend: This is the server-side component that handles database interactions and API requests.\n2. Frontend: This is not included in this project and would typically be built using a separate framework or library.\n\n# Prerequisites & Installation\n\nTo run this project, you will need:\n\n* Python 3.8+\n* FastAPI\n* Uvicorn\n* Pydantic\n* sqlite3\n\nYou can install the dependencies using pip:\n```bash\npip install -r requirements.txt\n```\n# Database Setup\n\nTo set up the database, you need to run the SQL files in the `sql/` directory. You can do this using the following command:\n```bash\npython sql/setup.py\n```\nThis will create the `library.db` file and populate it with the initial data.\n\n# How to Run the System\n\nTo start the backend server, run the following command:\n```bash\nuvicorn backend.main:app --host 0.0.0.0 --port 8000\n```\nThis will start the server on port 8000. You can access the API endpoints by visiting `http://localhost:8000`.\n\nTo open the frontend (if included), navigate to the frontend directory and run `python app.py` (assuming you have a `app.py` file in the frontend directory).\n\n# How to Run Tests\n\nTo run the tests, navigate to the `tests/` directory and run:\n```bash\npython -m unittest discover -s tests/\n```\nThis will discover and run all the tests in the `tests/` directory.\n\n# API Endpoints & Usage Examples\n\nThe backend API has the following endpoints:\n\n* `GET /books`: Returns a list of all books in the library.\n* `POST /books`: Creates a new book in the library.\n* `GET /members`: Returns a list of all members in the library.\n* `POST /members`: Creates a new",
+      "assigned_agent": "agent-backup-worker",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-coder",
+          "outcome": "agent_failed",
+          "detail": "output quality check failed (wrong_type): Documentation output must contain Markdown headings, lists, code blocks, or file markers."
+        },
+        {
+          "agent_id": "agent-backup-worker",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:48:08.231230Z",
+        "dispatched_at": "2026-12-09T16:48:08.246015Z",
+        "completed_at": "2026-12-09T16:48:49.972025Z",
+        "queue_wait_ms": 14.79,
+        "round_trip_ms": 1.58,
+        "execution_ms": 41726.01,
+        "attempt_count": 2
+      }
+    }
+  ]
+}

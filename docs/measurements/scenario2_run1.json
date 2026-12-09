@@ -1,0 +1,190 @@
+{
+  "scenario": 2,
+  "scenario_name": "Distributed Specialized Run",
+  "run": 1,
+  "timestamp": "2026-12-09T19:45:25",
+  "total_plan_ms": 52844.32,
+  "report": {
+    "finished": true,
+    "completed": [
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5"
+    ],
+    "failed": [],
+    "blocked": []
+  },
+  "tasks": [
+    {
+      "task_uuid": "13427cdc-44d5-4284-bdfa-aa9a151599b9",
+      "label": "T1",
+      "title": "Database Schema Design",
+      "category": "database",
+      "description": "Write a concise SQLite schema with CREATE TABLE statements for books, members, and loans.",
+      "dependency_uuids": [],
+      "required_capabilities": {
+        "coding": 70,
+        "reasoning": 80,
+        "context": 0
+      },
+      "status": "completed",
+      "output": "=== FILE: sql/schema.sql ===\nCREATE TABLE books (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    title TEXT NOT NULL,\n    author TEXT NOT NULL,\n    isbn TEXT UNIQUE NOT NULL,\n    status TEXT DEFAULT 'available'\n);\n\nCREATE TABLE members (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    name TEXT NOT NULL,\n    email TEXT NOT NULL UNIQUE,\n    joined_date DATE DEFAULT CURRENT_DATE\n);\n\nCREATE TABLE loans (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    book_id INTEGER NOT NULL,\n    member_id INTEGER NOT NULL,\n    loan_date DATE DEFAULT CURRENT_DATE,\n    return_date DATE,\n    FOREIGN KEY (book_id) REFERENCES books(id),\n    FOREIGN KEY (member_id) REFERENCES members(id)\n);",
+      "assigned_agent": "agent-qwen-reasoner",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-reasoner",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:44:32.771509Z",
+        "dispatched_at": "2026-12-09T16:44:32.776859Z",
+        "completed_at": "2026-12-09T16:44:41.340812Z",
+        "queue_wait_ms": 5.35,
+        "round_trip_ms": 1.94,
+        "execution_ms": 8563.95,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "15b6046e-4060-47ca-ab9f-456039e44c29",
+      "label": "T2",
+      "title": "Backend REST APIs",
+      "category": "backend",
+      "description": "Write a concise FastAPI module with GET /books, POST /books, and POST /loans endpoints.",
+      "dependency_uuids": [
+        "13427cdc-44d5-4284-bdfa-aa9a151599b9"
+      ],
+      "required_capabilities": {
+        "coding": 80,
+        "reasoning": 70,
+        "context": 0
+      },
+      "status": "completed",
+      "output": "=== FILE: backend/main.py ===\n```python\nfrom fastapi import FastAPI, Depends, HTTPException\nfrom pydantic import BaseModel\nfrom typing import List, Optional\nimport sqlite3\nfrom fastapi.responses import JSONResponse\n\napp = FastAPI()\n\nclass Book(BaseModel):\n    title: str\n    author: str\n    isbn: str\n    status: Optional[str] = \"available\"\n\nclass Member(BaseModel):\n    name: str\n    email: str\n\nclass Loan(BaseModel):\n    book_id: int\n    member_id: int\n\ndef get_db():\n    db = sqlite3.connect(\"library.db\")\n    return db\n\ndef init_db():\n    with sqlite3.connect(\"library.db\") as db:\n        with open(\"sql/schema.sql\", \"r\") as f:\n            db.executescript(f.read())\n\n@app.on_event(\"startup\")\ndef on_startup():\n    init_db()\n\n@app.get(\"/books\", response_model=List[Book])\ndef get_books():\n    db = get_db()\n    cursor = db.cursor()\n    cursor.execute(\"SELECT * FROM books\")\n    books = cursor.fetchall()\n    db.close()\n    return [{\"id\": b[0], \"title\": b[1], \"author\": b[2], \"isbn\": b[3], \"status\": b[4]} for b in books]\n\n@app.post(\"/books\", response_model=Book)\ndef create_book(book: Book):\n    db = get_db()\n    cursor = db.cursor()\n    cursor.execute(\"INSERT INTO books (title, author, isbn, status) VALUES (?, ?, ?, ?)\",\n                   (book.title, book.author, book.isbn, book.status))\n    db.commit()\n    db.close()\n    return {\"id\": cursor.lastrowid, **book.dict()}\n\n@app.post(\"/loans\", response_model=Loan)\ndef create_loan(loan: Loan):\n    db = get_db()\n    cursor = db.cursor()\n    cursor.execute(\"INSERT INTO loans (book_id, member_id) VALUES (?, ?)\",\n                   (loan.book_id, loan.member_id))\n    db.commit()\n    db.close()\n    return loan\n```",
+      "assigned_agent": "agent-qwen-reasoner",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-reasoner",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:44:41.340824Z",
+        "dispatched_at": "2026-12-09T16:44:41.344954Z",
+        "completed_at": "2026-12-09T16:44:51.406694Z",
+        "queue_wait_ms": 4.13,
+        "round_trip_ms": 1.33,
+        "execution_ms": 10061.74,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "61a7797c-a85d-4fe3-987d-49de51cbd98b",
+      "label": "T3",
+      "title": "Frontend UI",
+      "category": "frontend",
+      "description": "Write a compact single-file HTML/CSS/JS page to list books and borrow a book.",
+      "dependency_uuids": [
+        "15b6046e-4060-47ca-ab9f-456039e44c29"
+      ],
+      "required_capabilities": {
+        "coding": 80,
+        "reasoning": 0,
+        "context": 70
+      },
+      "status": "completed",
+      "output": "=== FILE: frontend/index.html ===\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Library</title>\n    <style>\n        body {\n            font-family: Arial, sans-serif;\n            margin: 20px;\n        }\n        table {\n            width: 100%;\n            border-collapse: collapse;\n        }\n        th, td {\n            padding: 10px;\n            border: 1px solid #ccc;\n            text-align: left;\n        }\n        .action-buttons {\n            display: flex;\n            gap: 10px;\n        }\n        button {\n            padding: 5px 10px;\n            cursor: pointer;\n        }\n        #bookForm, #memberForm {\n            margin-top: 20px;\n        }\n        input, select {\n            padding: 5px;\n            margin-right: 10px;\n        }\n    </style>\n</head>\n<body>\n    <h1>Books</h1>\n    <table>\n        <thead>\n            <tr>\n                <th>ID</th>\n                <th>Title</th>\n                <th>Author</th>\n                <th>ISBN</th>\n                <th>Status</th>\n                <th>Action</th>\n            </tr>\n        </thead>\n        <tbody id=\"bookList\">\n            <!-- Books will be listed here -->\n        </tbody>\n    </table>\n\n    <h2>Add Book</h2>\n    <form id=\"bookForm\">\n        <input type=\"text\" name=\"title\" placeholder=\"Title\" required>\n        <input type=\"text\" name=\"author\" placeholder=\"Author\" required>\n        <input type=\"text\" name=\"isbn\" placeholder=\"ISBN\" required>\n        <select name=\"status\">\n            <option value=\"available\">Available</option>\n            <option value=\"borrowed\">Borrowed</option>\n        </select>\n        <button type=\"submit\">Add Book</button>\n    </form>\n\n    <h2>Borrow Book</h2>\n    <form id=\"borrowForm\">\n        <input type=\"number\"",
+      "assigned_agent": "agent-qwen-reasoner",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-reasoner",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:44:51.406706Z",
+        "dispatched_at": "2026-12-09T16:44:51.410368Z",
+        "completed_at": "2026-12-09T16:45:01.978362Z",
+        "queue_wait_ms": 3.66,
+        "round_trip_ms": 1.19,
+        "execution_ms": 10567.99,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "a95e7b0a-977e-4305-8578-3a91bc6233be",
+      "label": "T4",
+      "title": "Automated Tests",
+      "category": "testing",
+      "description": "Write 3 concise pytest unit tests covering book listing, creation, and loan creation.",
+      "dependency_uuids": [
+        "15b6046e-4060-47ca-ab9f-456039e44c29",
+        "61a7797c-a85d-4fe3-987d-49de51cbd98b"
+      ],
+      "required_capabilities": {
+        "coding": 70,
+        "reasoning": 80,
+        "context": 0
+      },
+      "status": "completed",
+      "output": "=== FILE: tests/test_books.py ===\n```python\nimport pytest\nimport requests\n\n@pytest.fixture\ndef setup_database():\n    requests.get(\"http://localhost:8000/init_db\")\n\ndef test_get_books(setup_database):\n    response = requests.get(\"http://localhost:8000/books\")\n    assert response.status_code == 200\n    assert len(response.json()) == 0\n\ndef test_create_book(setup_database):\n    response = requests.post(\"http://localhost:8000/books\", json={\n        \"title\": \"Test Book\",\n        \"author\": \"Test Author\",\n        \"isbn\": \"1234567890\",\n        \"status\": \"available\"\n    })\n    assert response.status_code == 200\n    assert response.json()[\"id\"] > 0\n    assert response.json()[\"title\"] == \"Test Book\"\n```\n\n=== FILE: tests/test_loans.py ===\n```python\nimport pytest\nimport requests\n\n@pytest.fixture\ndef setup_database():\n    requests.get(\"http://localhost:8000/init_db\")\n\ndef test_create_loan(setup_database):\n    response = requests.post(\"http://localhost:8000/books\", json={\n        \"title\": \"Test Book\",\n        \"author\": \"Test Author\",\n        \"isbn\": \"1234567890\",\n        \"status\": \"available\"\n    })\n    book_id = response.json()[\"id\"]\n\n    response = requests.post(\"http://localhost:8000/loans\", json={\n        \"book_id\": book_id,\n        \"member_id\": 1\n    })\n    assert response.status_code == 200\n    assert response.json()[\"book_id\"] == book_id\n    assert response.json()[\"member_id\"] == 1\n```\n\n=== FILE: tests/test_loan_creation.py ===\n```python\nimport pytest\nimport requests\n\n@pytest.fixture\ndef setup_database():\n    requests.get(\"http://localhost:8000/init_db\")\n\ndef test_create_loan_with_invalid_book(setup_database):\n    response = requests.post(\"http://localhost:8000/loans\",",
+      "assigned_agent": "agent-qwen-reasoner",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-reasoner",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:45:01.978379Z",
+        "dispatched_at": "2026-12-09T16:45:01.983116Z",
+        "completed_at": "2026-12-09T16:45:25.614937Z",
+        "queue_wait_ms": 4.74,
+        "round_trip_ms": 1.51,
+        "execution_ms": 23631.82,
+        "attempt_count": 1
+      }
+    },
+    {
+      "task_uuid": "f2bdea2f-cf05-4dc2-9741-c9001575f849",
+      "label": "T5",
+      "title": "Documentation",
+      "category": "documentation",
+      "description": "Write a concise README.md explaining setup, SQL loading, backend startup, and tests.",
+      "dependency_uuids": [
+        "15b6046e-4060-47ca-ab9f-456039e44c29"
+      ],
+      "required_capabilities": {
+        "coding": 0,
+        "reasoning": 70,
+        "context": 80
+      },
+      "status": "completed",
+      "output": "We are given the context of the `backend/main.py` file and we need to write a README.md.\n\n Steps:\n 1. We have the project structure implied by the context. We know:\n    - The backend is in `backend/`\n    - The SQL schema is in `sql/schema.sql`\n    - The tests are in `tests/` (we assume, but the context doesn't specify tests, but the task says \"tests\" so we'll mention)\n\n 2. We are to write a concise README.md with the following sections:\n\n    1. Project Overview & Architecture\n    2. Prerequisites & Installation (dependencies, environment variables)\n    3. Database Setup (how to run the SQL files in `sql/`)\n    4. How to Run the System (exact commands to start the `backend/` server and open/run `frontend/`)\n    5. How to Run Tests (`tests/`)\n    6. API Endpoints & Usage Examples\n\n 3. The context only provides the `backend/main.py` file. We don't have the frontend, but the task says \"open/run `frontend/`\", so we assume there is a frontend directory.\n\n 4. Since the context doesn't specify the frontend, we have to note that the frontend is not included in the provided context. But the task says \"open/run `frontend/`\", so we'll write the commands for the backend and then mention that the frontend is a separate project (or we assume it's present?).\n\n However, the task says: \"exact commands to start the `backend/` server and open/run `frontend/`\". So we must assume that there is a `frontend/` directory that we can run (like a simple static server).\n\n 5. For the tests, we don't have the test files in the context, but we know there is a `tests/` directory (as per the section). We'll write generic commands for running tests.\n\n 6. We must write runnable commands.\n\n Let's structure the README:\n\n === FILE: README.md ===\n\n # Library Management System\n\n ## Project Overview & Architecture\n\n This project is a simple library management system built with Fast",
+      "assigned_agent": "agent-qwen-coder",
+      "attempts": [
+        {
+          "agent_id": "agent-qwen-coder",
+          "outcome": "completed",
+          "detail": null
+        }
+      ],
+      "metrics": {
+        "ready_at": "2026-12-09T16:44:51.406710Z",
+        "dispatched_at": "2026-12-09T16:44:51.415335Z",
+        "completed_at": "2026-12-09T16:45:10.514346Z",
+        "queue_wait_ms": 8.62,
+        "round_trip_ms": 1.5,
+        "execution_ms": 19099.01,
+        "attempt_count": 1
+      }
+    }
+  ]
+}
