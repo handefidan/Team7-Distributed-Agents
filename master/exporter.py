@@ -9,6 +9,7 @@ dedicated GitHub account via the GitHub REST API.
 from __future__ import annotations
 
 import base64
+import html as html_lib
 import io
 import json
 import os
@@ -431,6 +432,135 @@ def build_project_zip(files: dict[str, str], root_folder: str) -> bytes:
         for rel_path, content in sorted(files.items()):
             zf.writestr(f"{root}/{rel_path}", content.encode("utf-8"))
     return buf.getvalue()
+
+
+def build_preview_html(files: dict[str, str], project_title: str = "Generated Project") -> dict:
+    """Assemble a self-contained HTML preview document from generated project files.
+
+    If `frontend/*.html` exists, any sibling CSS/JS files in `frontend/` are inlined
+    into the HTML so it renders cleanly inside a sandboxed iframe without 404s.
+    Otherwise returns a clean visual project overview page showing the folder tree
+    and README/code summary.
+    """
+    if not files:
+        empty_html = (
+            "<!DOCTYPE html><html><body style='font-family:system-ui,sans-serif;background:#0f172a;"
+            "color:#94a3b8;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'>"
+            "<div style='text-align:center'><h2>Önizlenecek çıktı yok</h2>"
+            "<p>Görevler tamamlandığında canlı önizleme burada otomatik açılır.</p></div></body></html>"
+        )
+        return {
+            "has_frontend": False,
+            "entry_file": None,
+            "project_title": project_title,
+            "file_count": 0,
+            "html": empty_html,
+        }
+
+    html_candidates = [
+        p for p in sorted(files) if p.lower().endswith((".html", ".htm"))
+    ]
+    entry_file = next(
+        (p for p in html_candidates if p.lower() in ("frontend/index.html", "index.html")),
+        next((p for p in html_candidates if p.startswith("frontend/")), html_candidates[0] if html_candidates else None),
+    )
+
+    if entry_file:
+        doc = files[entry_file]
+        css_files = {p: files[p] for p in sorted(files) if p.lower().endswith(".css")}
+        js_files = {
+            p: files[p]
+            for p in sorted(files)
+            if p.lower().endswith(".js") and not p.startswith("tests/")
+        }
+
+        # Strip broken relative <link rel="stylesheet"> and <script src="..."> tags that match local files
+        local_basenames = {p.split("/")[-1].lower() for p in (*css_files, *js_files)}
+
+        def _strip_local_link(m: re.Match) -> str:
+            href = (m.group(1) or "").split("?")[0].split("/")[-1].lower()
+            return "" if href in local_basenames else m.group(0)
+
+        def _strip_local_script(m: re.Match) -> str:
+            src = (m.group(1) or "").split("?")[0].split("/")[-1].lower()
+            return "" if src in local_basenames else m.group(0)
+
+        doc = re.sub(
+            r'<link[^>]+href=["\']([^"\']+\.css[^"\']*)["\'][^>]*>',
+            _strip_local_link,
+            doc,
+            flags=re.IGNORECASE,
+        )
+        doc = re.sub(
+            r'<script[^>]+src=["\']([^"\']+\.js[^"\']*)["\'][^>]*>\s*</script>',
+            _strip_local_script,
+            doc,
+            flags=re.IGNORECASE,
+        )
+
+        # Ensure full HTML document wrapper if the model output only an HTML snippet
+        if "<html" not in doc.lower():
+            doc = (
+                f"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+                f"<meta name='viewport' content='width=device-width,initial-scale=1.0'>"
+                f"<title>{html_lib.escape(project_title)}</title></head><body>\n{doc}\n</body></html>"
+            )
+
+        if css_files:
+            css_bundle = "\n".join(f"/* {p} */\n{c}" for p, c in css_files.items())
+            style_tag = f"\n<style>\n{css_bundle}\n</style>\n"
+            if "</head>" in doc.lower():
+                doc = re.sub(r"</head>", lambda _: style_tag + "</head>", doc, count=1, flags=re.IGNORECASE)
+            else:
+                doc = style_tag + doc
+
+        if js_files:
+            js_bundle = "\n".join(
+                f"// {p}\n{c.replace('</script>', '<\\/script>')}" for p, c in js_files.items()
+            )
+            script_tag = f"\n<script>\n{js_bundle}\n</script>\n"
+            if "</body>" in doc.lower():
+                doc = re.sub(r"</body>", lambda _: script_tag + "</body>", doc, count=1, flags=re.IGNORECASE)
+            else:
+                doc = doc + script_tag
+
+        return {
+            "has_frontend": True,
+            "entry_file": entry_file,
+            "project_title": project_title,
+            "file_count": len(files),
+            "html": doc,
+        }
+
+    # No HTML file generated (e.g. backend-only project): build a clean visual summary page.
+    tree = html_lib.escape(format_folder_tree(files, slugify(project_title)))
+    cards = []
+    for path, content in sorted(files.items()):
+        preview_snippet = html_lib.escape(content[:1200] + ("\n..." if len(content) > 1200 else ""))
+        cards.append(
+            f"<details style='background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 14px;margin-bottom:10px;'>"
+            f"<summary style='cursor:pointer;font-weight:600;color:#38bdf8;font-family:monospace;'>{html_lib.escape(path)} "
+            f"<span style='color:#94a3b8;font-weight:400;'>({len(content.encode('utf-8'))} B)</span></summary>"
+            f"<pre style='margin-top:10px;background:#090d16;padding:12px;border-radius:6px;overflow:auto;color:#e2e8f0;font-size:12px;'>"
+            f"{preview_snippet}</pre></details>"
+        )
+    fallback_html = (
+        "<!DOCTYPE html><html><head><meta charset='UTF-8'>"
+        f"<title>{html_lib.escape(project_title)}</title></head>"
+        "<body style='font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;padding:24px;line-height:1.5;'>"
+        f"<h2 style='margin-bottom:6px;'>📦 {html_lib.escape(project_title)}</h2>"
+        "<p style='color:#94a3b8;font-size:13px;margin-bottom:16px;'>Bu planda HTML arayüz dosyası üretilmediği için proje dosyalarının özeti gösteriliyor.</p>"
+        f"<pre style='background:#090d16;border:1px solid #334155;border-radius:8px;padding:14px;color:#34d399;font-size:12px;margin-bottom:18px;overflow:auto;'>{tree}</pre>"
+        + "".join(cards)
+        + "</body></html>"
+    )
+    return {
+        "has_frontend": False,
+        "entry_file": None,
+        "project_title": project_title,
+        "file_count": len(files),
+        "html": fallback_html,
+    }
 
 
 async def publish_to_github(

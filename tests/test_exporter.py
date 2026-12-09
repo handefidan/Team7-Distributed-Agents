@@ -344,3 +344,56 @@ def test_load_github_config_reads_json_file(tmp_path, monkeypatch):
 
     loaded = load_github_config(cfg)
     assert loaded == {"github_token": "ghp_from_json", "github_owner": "ozel-hesap"}
+
+
+def test_build_preview_html_inlines_css_and_js_and_serves_via_api():
+    from master.exporter import build_preview_html
+
+    files = {
+        "frontend/index.html": (
+            '<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css"></head>'
+            '<body><h1>Hello</h1><script src="app.js"></script></body></html>'
+        ),
+        "frontend/style.css": "body { background: #111; color: #fff; }",
+        "frontend/app.js": "console.log('preview works');",
+        "backend/app.py": "print('api')",
+    }
+    prev = build_preview_html(files, "My Web Site")
+    assert prev["has_frontend"] is True
+    assert prev["entry_file"] == "frontend/index.html"
+    assert "<style>" in prev["html"] and "background: #111" in prev["html"]
+    assert "<script>" in prev["html"] and "preview works" in prev["html"]
+    assert 'href="style.css"' not in prev["html"]
+    assert 'src="app.js"' not in prev["html"]
+
+    # Backend-only fallback produces a summary HTML page
+    fallback = build_preview_html({"backend/app.py": "print(1)"}, "API Only")
+    assert fallback["has_frontend"] is False
+    assert "backend/app.py" in fallback["html"]
+
+    # Master API preview endpoints
+    app = create_master(agents_file=None)
+    with TestClient(app) as client:
+        tasks = client.post(
+            "/api/v1/requirements/decompose_and_map",
+            json={"requirement_text": "Landing Page"},
+        ).json()
+        by_label = {t["label"]: t["task_uuid"] for t in tasks}
+        client.post(
+            f"/api/v1/tasks/{by_label['T3']}/complete",
+            json={
+                "output": (
+                    "=== FILE: frontend/index.html ===\n<h1>Live Preview Works!</h1>\n"
+                    "=== FILE: frontend/styles.css ===\nh1 { color: lime; }"
+                )
+            },
+        )
+        j = client.get("/api/v1/plan/export/preview").json()
+        assert j["has_frontend"] is True
+        assert "Live Preview Works!" in j["html"]
+        assert "color: lime" in j["html"]
+
+        raw = client.get("/api/v1/plan/export/preview/raw")
+        assert raw.status_code == 200
+        assert "text/html" in raw.headers["content-type"]
+        assert "Live Preview Works!" in raw.text

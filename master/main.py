@@ -28,6 +28,7 @@ from master.decompose import DecomposeResponse, decompose_requirement
 from master.dependency import CyclicDependencyError, DependencyManager, MappedTask
 from master.exporter import (
     ExportError,
+    build_preview_html,
     build_project_zip,
     extract_project_files,
     load_github_config,
@@ -138,6 +139,8 @@ def create_app(
         "/api/v1/plan/tasks",
         "/api/v1/plan/info",
         "/api/v1/plan/export/github/status",
+        "/api/v1/plan/export/preview",
+        "/api/v1/plan/export/preview/raw",
         "/api/v1/tasks",
     }
 
@@ -594,6 +597,19 @@ def create_app(
                 for path, content in sorted(files.items())
             ],
         }
+
+    @app.get("/api/v1/plan/export/preview")
+    def export_plan_preview():
+        """Build a self-contained HTML preview (with inlined CSS/JS) for the live side drawer."""
+        files = extract_project_files(dep_manager)
+        return build_preview_html(files, dep_manager.project_title)
+
+    @app.get("/api/v1/plan/export/preview/raw", response_class=HTMLResponse)
+    def export_plan_preview_raw():
+        """Serve the assembled live preview directly as HTML (for opening in a new tab)."""
+        files = extract_project_files(dep_manager)
+        preview = build_preview_html(files, dep_manager.project_title)
+        return HTMLResponse(content=preview["html"])
 
     @app.get("/api/v1/plan/export/zip")
     def export_plan_zip():

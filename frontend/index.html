@@ -46,6 +46,98 @@
         display: flex;
         flex-direction: column;
         gap: 18px;
+        transition: margin-right 0.25s ease, max-width 0.25s ease;
+      }
+      /* Claude Artifacts-style split live preview side drawer */
+      body.preview-open .container {
+        margin-left: 0;
+        margin-right: min(48vw, 720px);
+        max-width: calc(100vw - min(48vw, 720px) - 36px);
+      }
+      .preview-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(48vw, 720px);
+        height: 100vh;
+        background: var(--card-bg);
+        border-left: 1px solid var(--card-border);
+        box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        z-index: 900;
+        transform: translateX(102%);
+        transition: transform 0.25s ease;
+      }
+      body.preview-open .preview-drawer {
+        transform: translateX(0);
+      }
+      @media (max-width: 1100px) {
+        body.preview-open .container {
+          margin-right: 0;
+          max-width: 1440px;
+        }
+        .preview-drawer {
+          width: min(94vw, 760px);
+        }
+      }
+      .preview-drawer-header {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--card-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        background: var(--surface);
+      }
+      .preview-drawer-toolbar {
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--card-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        background: #10192b;
+      }
+      .preview-stage {
+        flex: 1;
+        background: #090d16;
+        display: flex;
+        justify-content: center;
+        align-items: stretch;
+        overflow: hidden;
+        position: relative;
+      }
+      .preview-frame {
+        width: 100%;
+        height: 100%;
+        border: none;
+        background: #ffffff;
+        transition: width 0.2s ease;
+      }
+      .preview-frame.mobile {
+        width: 390px;
+        max-width: 100%;
+        border-left: 1px solid var(--card-border);
+        border-right: 1px solid var(--card-border);
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
+      }
+      .preview-code-pane {
+        display: none;
+        flex: 1;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+        overflow: hidden;
+      }
+      .preview-code-pane.active {
+        display: flex;
+      }
+      .preview-code-pane pre.code-view {
+        flex: 1;
+        max-height: none;
       }
       header,
       .card,
@@ -862,6 +954,15 @@
               🔄 Sonuçları Eşle
             </button>
             <button
+              class="btn btn-primary btn-sm"
+              id="livePreviewToggleBtn"
+              style="background: var(--purple)"
+              onclick="toggleLivePreview()"
+              title="Üretilen uygulamanın canlı önizlemesini yanda aç"
+            >
+              👁️ Canlı Önizleme
+            </button>
+            <button
               class="btn btn-secondary btn-sm"
               onclick="openFilesPreviewModal()"
               title="Üretilen kod dosyalarını gör"
@@ -971,6 +1072,49 @@
         <div class="console-log" id="consoleLogs" style="height: 190px"></div>
       </div>
     </div>
+
+    <!-- Claude Artifacts-Style Live Preview Side Drawer -->
+    <aside class="preview-drawer" id="previewDrawer" aria-label="Canlı Önizleme">
+      <div class="preview-drawer-header">
+        <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
+          <strong style="font-size: 14px" id="previewDrawerTitle">👁️ Canlı Önizleme</strong>
+          <span class="badge badge-type" id="previewEntryBadge">—</span>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-secondary btn-sm" onclick="refreshLivePreview()" title="Önizlemeyi Yenile">🔄</button>
+          <button class="btn btn-secondary btn-sm" onclick="openPreviewInNewTab()" title="Yeni Sekmede Tam Ekran Aç">↗️</button>
+          <button class="btn btn-primary btn-sm" onclick="downloadProjectZip()" title="ZIP İndir">📦</button>
+          <button class="btn btn-success btn-sm" onclick="openGitHubModal()" title="GitHub'a Gönder">🐙</button>
+          <button class="btn btn-secondary btn-sm" onclick="closeLivePreview()" title="Kapat">✕</button>
+        </div>
+      </div>
+      <div class="preview-drawer-toolbar">
+        <div class="row-actions">
+          <button class="filter-pill active" id="tabPreviewBtn" onclick="setPreviewTab('preview')">🌐 Önizleme</button>
+          <button class="filter-pill" id="tabCodeBtn" onclick="setPreviewTab('code')">💻 Kod</button>
+        </div>
+        <div class="row-actions" id="previewViewportControls">
+          <button class="filter-pill active" id="vpDesktopBtn" onclick="setPreviewViewport('desktop')">🖥️ Desktop</button>
+          <button class="filter-pill" id="vpMobileBtn" onclick="setPreviewViewport('mobile')">📱 Mobil</button>
+        </div>
+      </div>
+      <div class="preview-stage" id="previewStage">
+        <iframe
+          id="livePreviewFrame"
+          class="preview-frame"
+          sandbox="allow-scripts allow-forms allow-modals"
+          title="Generated App Live Preview"
+        ></iframe>
+      </div>
+      <div class="preview-code-pane" id="previewCodePane">
+        <select
+          id="drawerFileSelect"
+          onchange="renderDrawerSelectedFile()"
+          style="font-family: var(--mono); font-size: 12px"
+        ></select>
+        <pre class="code-view" id="drawerFileCode"></pre>
+      </div>
+    </aside>
 
     <div class="toast-container" id="toastContainer"></div>
 
@@ -2090,6 +2234,7 @@
             <div class="row-actions">
               ${item.status === "pending" ? `<button class="btn btn-primary btn-sm" onclick="dispatchSpecificTask('${esc(item.task_uuid)}')">${t("dispatchBtn")}</button>` : ""}
               ${item.status === "dispatched" ? `<button class="btn btn-secondary btn-sm" onclick="pollTask('${esc(item.task_uuid)}')">${t("syncBtn")}</button>` : ""}
+              ${item.status === "completed" && item.category === "frontend" ? `<button class="btn btn-primary btn-sm" style="background:var(--purple);" onclick="openLivePreview()">👁️ Önizle</button>` : ""}
               ${item.status === "completed" ? `<button class="btn btn-success btn-sm" onclick="viewTaskOutput('${esc(item.task_uuid)}')">${t("viewOutBtn")}</button>` : ""}
             </div>
           </div>
@@ -2097,6 +2242,9 @@
           })
           .join("");
       }
+
+      let lastAutoPreviewSig = "",
+        wasRunningPlan = false;
 
       async function loadPlanTasks() {
         try {
@@ -2114,6 +2262,33 @@
                   `${esc(info.project_title)} <span class="badge ${info.is_mock ? "badge-blocked" : "badge-completed"}">${info.is_mock ? "Mock Fallback" : "🟢 Live Ollama"}</span>`;
               }
             } catch {}
+
+            // Auto-open (or auto-refresh) Claude-style live side preview when a frontend task
+            // or the whole plan finishes!
+            const completedItems = planTasks.filter((x) => x.status === "completed");
+            const activeItems = planTasks.filter(
+              (x) => x.status === "dispatched" || x.status === "pending" || x.status === "blocked",
+            );
+            const frontendDone = completedItems.some((x) => x.category === "frontend");
+            const allDone = completedItems.length === planTasks.length;
+            const sig = completedItems.map((x) => x.task_uuid).sort().join(",");
+
+            if (activeItems.length > 0) {
+              wasRunningPlan = true;
+            }
+            if (sig && sig !== lastAutoPreviewSig) {
+              if ((allDone && wasRunningPlan) || (frontendDone && wasRunningPlan)) {
+                lastAutoPreviewSig = sig;
+                if (allDone) wasRunningPlan = false;
+                await openLivePreview(true);
+              } else if (document.body.classList.contains("preview-open")) {
+                lastAutoPreviewSig = sig;
+                await refreshLivePreview();
+              }
+            }
+          } else {
+            lastAutoPreviewSig = "";
+            wasRunningPlan = false;
           }
         } catch (e) {
           console.error(e);
@@ -2206,6 +2381,90 @@
       }
 
       let exportedFilesCache = [];
+
+      function setPreviewTab(tab) {
+        const isPreview = tab === "preview";
+        $("tabPreviewBtn").classList.toggle("active", isPreview);
+        $("tabCodeBtn").classList.toggle("active", !isPreview);
+        $("previewStage").style.display = isPreview ? "flex" : "none";
+        $("previewViewportControls").style.display = isPreview ? "flex" : "none";
+        $("previewCodePane").classList.toggle("active", !isPreview);
+      }
+
+      function setPreviewViewport(mode) {
+        const isMobile = mode === "mobile";
+        $("vpDesktopBtn").classList.toggle("active", !isMobile);
+        $("vpMobileBtn").classList.toggle("active", isMobile);
+        $("livePreviewFrame").classList.toggle("mobile", isMobile);
+      }
+
+      function closeLivePreview() {
+        document.body.classList.remove("preview-open");
+      }
+
+      function toggleLivePreview() {
+        if (document.body.classList.contains("preview-open")) {
+          closeLivePreview();
+        } else {
+          openLivePreview(false);
+        }
+      }
+
+      function openPreviewInNewTab() {
+        window.open(`${API_BASE}/api/v1/plan/export/preview/raw`, "_blank");
+      }
+
+      function renderDrawerSelectedFile() {
+        const idx = +$("drawerFileSelect").value || 0;
+        const f = exportedFilesCache[idx];
+        $("drawerFileCode").innerText = f ? f.content : "";
+      }
+
+      async function refreshLivePreview() {
+        try {
+          const [prevRes, filesRes] = await Promise.all([
+            fetch(`${API_BASE}/api/v1/plan/export/preview`),
+            fetch(`${API_BASE}/api/v1/plan/export/files`),
+          ]);
+          const prev = await prevRes.json();
+          const filesData = await filesRes.json();
+          exportedFilesCache = filesData.files || [];
+
+          $("previewDrawerTitle").innerText = `👁️ ${prev.project_title || "Canlı Önizleme"}`;
+          $("previewEntryBadge").innerText = prev.entry_file || `${prev.file_count} dosya`;
+          $("livePreviewFrame").srcdoc = prev.html || "";
+
+          const grouped = {};
+          exportedFilesCache.forEach((f, idx) => {
+            const folder = f.path.includes("/") ? f.path.split("/")[0] : "(root)";
+            (grouped[folder] ||= []).push({ f, idx });
+          });
+          $("drawerFileSelect").innerHTML = Object.keys(grouped)
+            .sort()
+            .map(
+              (folder) =>
+                `<optgroup label="📁 ${esc(folder)}/">` +
+                grouped[folder]
+                  .map(({ f, idx }) => `<option value="${idx}">${esc(f.path)} (${f.size} B)</option>`)
+                  .join("") +
+                `</optgroup>`,
+            )
+            .join("");
+          renderDrawerSelectedFile();
+        } catch (e) {
+          toast(`Önizleme yüklenemedi: ${e.message}`, "err");
+        }
+      }
+
+      async function openLivePreview(autoOpened = false) {
+        document.body.classList.add("preview-open");
+        setPreviewTab("preview");
+        await refreshLivePreview();
+        if (autoOpened) {
+          toast("🎉 Çıktı hazır — Canlı önizleme yan pencerede açıldı!", "success");
+          log("👁️ Process tamamlandı, canlı önizleme otomatik açıldı.", "success");
+        }
+      }
 
       async function openFilesPreviewModal() {
         try {
