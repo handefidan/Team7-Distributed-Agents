@@ -7,9 +7,9 @@
 
 A user enters a software requirement. A **master agent** splits it into subtasks with a local LLM, and sends tasks to **worker agents**. Each worker agent runs on its own computer and uses its own local model through Ollama (for example `llama3` or `qwen2.5-coder:1.5b`). No cloud API key is needed. The master and the agents talk over HTTP and JSON.
 
-![Architecture diagram](architecture.png)
+![Final architecture diagram](architecture-final.png)
 
-*The diagram shows the Sprint 1–2 state. The components drawn dashed there (shared results, test and integration, review agent, reassignment, dashboard) were built in Sprints 3–5 and are described in section 2; the dashboard now talks to the Master API, and the Sprint 1 backend API is no longer used.*
+*Final architecture at the end of Sprint 5. Editable source: [`architecture-final.svg`](architecture-final.svg). The earlier [Sprint 1–2 diagram](architecture.png) is kept for the sprint history.*
 
 ## 2. Components
 

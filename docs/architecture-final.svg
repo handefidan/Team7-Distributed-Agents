@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1260" viewBox="0 0 1900 1260" font-family="DejaVu Sans, Arial, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F3A66"/></marker>
+</defs>
+<rect width="1900" height="1260" fill="#FFFFFF"/>
+<text x="950" y="52" text-anchor="middle" font-size="32" font-weight="bold" fill="#1F3A66">Distributed AI Software Development Platform – Final Architecture (Team 7)</text>
+<text x="950" y="88" text-anchor="middle" font-size="19" fill="#4A5568">State at the end of Sprint 5: every component below is implemented in the GitHub repository</text>
+
+<!-- tailnet -->
+<rect x="570" y="130" width="1000" height="1000" rx="22" fill="#F2F8F3" stroke="#2E7D4F" stroke-width="3" stroke-dasharray="12 8"/>
+<text x="1070" y="160" text-anchor="middle" font-size="19" font-style="italic" fill="#2E7D4F">Private Tailscale network (services bind only to the tailnet address)</text>
+
+<!-- user + dashboard -->
+<rect x="30" y="520" width="200" height="130" rx="14" fill="#DCE7F6" stroke="#1F3A66" stroke-width="3"/>
+<text x="130" y="560" text-anchor="middle" font-size="22" font-weight="bold" fill="#1F3A66">User</text>
+<text x="130" y="595" text-anchor="middle" font-size="17" fill="#2D3748">enters a software</text>
+<text x="130" y="620" text-anchor="middle" font-size="17" fill="#2D3748">requirement</text>
+
+<rect x="270" y="470" width="260" height="230" rx="14" fill="#DCE7F6" stroke="#1F3A66" stroke-width="3"/>
+<text x="400" y="508" text-anchor="middle" font-size="22" font-weight="bold" fill="#1F3A66">Dashboard</text>
+<text x="400" y="534" text-anchor="middle" font-size="15" font-style="italic" fill="#1F3A66">frontend/index.html</text>
+<text x="400" y="566" text-anchor="middle" font-size="16" fill="#2D3748">requirement input,</text>
+<text x="400" y="590" text-anchor="middle" font-size="16" fill="#2D3748">plan &amp; task status,</text>
+<text x="400" y="614" text-anchor="middle" font-size="16" fill="#2D3748">agent health, connect,</text>
+<text x="400" y="638" text-anchor="middle" font-size="16" fill="#2D3748">logs, live preview,</text>
+<text x="400" y="662" text-anchor="middle" font-size="16" fill="#2D3748">ZIP / GitHub export</text>
+
+<!-- master -->
+<rect x="610" y="190" width="560" height="720" rx="16" fill="#FBEBD2" stroke="#9A5B07" stroke-width="3"/>
+<text x="890" y="228" text-anchor="middle" font-size="24" font-weight="bold" fill="#1F3A66">Master Agent</text>
+<text x="890" y="254" text-anchor="middle" font-size="15" font-style="italic" fill="#1F3A66">master/main.py · FastAPI · port 8000 · serves the dashboard</text>
+<g font-size="16" fill="#2D3748">
+<rect x="640" y="275" width="500" height="84" rx="10" fill="#FFFFFF" stroke="#1F3A66" stroke-width="2"/>
+<text x="660" y="305" font-weight="bold" fill="#1F3A66">1 · Decomposition</text><text x="1120" y="305" text-anchor="end" font-style="italic" fill="#1F3A66">decompose.py</text>
+<text x="660" y="335">requirement → typed subtasks with dependencies</text>
+<rect x="640" y="375" width="500" height="84" rx="10" fill="#FFFFFF" stroke="#1F3A66" stroke-width="2"/>
+<text x="660" y="405" font-weight="bold" fill="#1F3A66">2 · Classification &amp; selection</text><text x="1120" y="405" text-anchor="end" font-style="italic" fill="#1F3A66">classify.py, selection.py</text>
+<text x="660" y="435">type → min. scores (80 / 70) → best idle agent</text>
+<rect x="640" y="475" width="500" height="84" rx="10" fill="#FFFFFF" stroke="#1F3A66" stroke-width="2"/>
+<text x="660" y="505" font-weight="bold" fill="#1F3A66">3 · Dependency management</text><text x="1120" y="505" text-anchor="end" font-style="italic" fill="#1F3A66">dependency.py</text>
+<text x="660" y="535">T1 → UUID, cycle check, outputs → dependents</text>
+<rect x="640" y="575" width="500" height="84" rx="10" fill="#FFFFFF" stroke="#1F3A66" stroke-width="2"/>
+<text x="660" y="605" font-weight="bold" fill="#1F3A66">4 · Orchestration &amp; recovery</text><text x="1120" y="605" text-anchor="end" font-style="italic" fill="#1F3A66">orchestrator.py</text>
+<text x="660" y="635">run plan, collect results, review, reassign</text>
+<rect x="640" y="675" width="500" height="84" rx="10" fill="#FFFFFF" stroke="#1F3A66" stroke-width="2"/>
+<text x="660" y="705" font-weight="bold" fill="#1F3A66">5 · Code integration &amp; export</text><text x="1120" y="705" text-anchor="end" font-style="italic" fill="#1F3A66">exporter.py</text>
+<text x="660" y="735">project folders, ZIP, live preview, GitHub</text>
+<rect x="640" y="775" width="500" height="84" rx="10" fill="#FFFFFF" stroke="#1F3A66" stroke-width="2"/>
+<text x="660" y="805" font-weight="bold" fill="#1F3A66">6 · Metrics &amp; agent comparison</text><text x="1120" y="805" text-anchor="end" font-style="italic" fill="#1F3A66">reporting.py</text>
+<text x="660" y="835">timing per task, quality vs. speed per agent</text>
+</g>
+
+<!-- master LLM -->
+<rect x="610" y="950" width="560" height="140" rx="14" fill="#DCE7F6" stroke="#1F3A66" stroke-width="3"/>
+<text x="890" y="988" text-anchor="middle" font-size="21" font-weight="bold" fill="#1F3A66">Master's local LLM (Ollama)</text>
+<text x="890" y="1022" text-anchor="middle" font-size="16" fill="#2D3748">used for decomposition; if it is down the master</text>
+<text x="890" y="1046" text-anchor="middle" font-size="16" fill="#2D3748">falls back to a fixed five-task plan</text>
+
+<!-- workers -->
+<g font-size="16" fill="#2D3748">
+<rect x="1240" y="190" width="300" height="150" rx="14" fill="#DCE7F6" stroke="#1F3A66" stroke-width="3"/>
+<text x="1390" y="226" text-anchor="middle" font-size="20" font-weight="bold" fill="#1F3A66">Coder agent</text>
+<text x="1390" y="256" text-anchor="middle">qwen3:4b</text><text x="1390" y="282" text-anchor="middle">backend, frontend</text>
+<rect x="1240" y="360" width="300" height="150" rx="14" fill="#DCE7F6" stroke="#1F3A66" stroke-width="3"/>
+<text x="1390" y="396" text-anchor="middle" font-size="20" font-weight="bold" fill="#1F3A66">Reasoner agent</text>
+<text x="1390" y="426" text-anchor="middle">qwen3:8b</text><text x="1390" y="452" text-anchor="middle">database, testing, docs</text>
+<rect x="1240" y="530" width="300" height="150" rx="14" fill="#DCE7F6" stroke="#1F3A66" stroke-width="3"/>
+<text x="1390" y="566" text-anchor="middle" font-size="20" font-weight="bold" fill="#1F3A66">Fast / backup agents</text>
+<text x="1390" y="596" text-anchor="middle">llama3.2:3b</text><text x="1390" y="622" text-anchor="middle">parallel branches, failover</text>
+<rect x="1240" y="700" width="300" height="150" rx="14" fill="#FBEBD2" stroke="#9A5B07" stroke-width="3"/>
+<text x="1390" y="736" text-anchor="middle" font-size="20" font-weight="bold" fill="#1F3A66">Review agent</text>
+<text x="1390" y="766" text-anchor="middle">AGENT_SUPPORTED_TYPES=review</text><text x="1390" y="792" text-anchor="middle">approved / rejected + reason</text>
+<text x="1390" y="884" text-anchor="middle" font-style="italic" fill="#1F3A66">agent/main.py, one per computer</text>
+<text x="1390" y="908" text-anchor="middle" fill="#2D3748">port 8001+, own Ollama model,</text>
+<text x="1390" y="932" text-anchor="middle" fill="#2D3748">quality gates (shared/quality.py)</text>
+</g>
+
+<!-- github -->
+<rect x="1610" y="990" width="260" height="120" rx="14" fill="#F3F4F6" stroke="#1F3A66" stroke-width="3"/>
+<text x="1740" y="1030" text-anchor="middle" font-size="20" font-weight="bold" fill="#1F3A66">GitHub repository</text>
+<text x="1740" y="1060" text-anchor="middle" font-size="16" fill="#2D3748">generated project,</text>
+<text x="1740" y="1084" text-anchor="middle" font-size="16" fill="#2D3748">optional publish</text>
+
+<!-- arrows -->
+<g stroke="#1F3A66" stroke-width="3" fill="none">
+<line x1="232" y1="585" x2="266" y2="585" marker-end="url(#a)"/>
+<line x1="534" y1="585" x2="606" y2="585" marker-start="url(#a)" marker-end="url(#a)"/>
+<line x1="890" y1="912" x2="890" y2="946" marker-end="url(#a)"/>
+<line x1="1172" y1="265" x2="1236" y2="265" marker-end="url(#a)"/>
+<line x1="1172" y1="435" x2="1236" y2="435" marker-end="url(#a)"/>
+<line x1="1172" y1="605" x2="1236" y2="605" marker-end="url(#a)"/>
+<line x1="1172" y1="775" x2="1236" y2="775" marker-end="url(#a)"/>
+<polyline points="1170,880 1200,880 1200,1050 1606,1050" marker-end="url(#a)"/>
+</g>
+<g font-size="15" fill="#1F3A66">
+<rect x="538" y="548" width="66" height="22" fill="#FFFFFF"/><text x="571" y="564" text-anchor="middle">HTTP</text>
+<text x="1205" y="1040">HTTPS (GitHub API)</text>
+</g>
+<text x="1205" y="180" font-size="15" fill="#1F3A66">task + context → ACK; result polling; /health</text>
+
+<!-- legend -->
+<g font-size="17" fill="#2D3748">
+<rect x="40" y="1150" width="44" height="30" rx="6" fill="#DCE7F6" stroke="#1F3A66" stroke-width="2"/><text x="96" y="1172">Service / agent</text>
+<rect x="290" y="1150" width="44" height="30" rx="6" fill="#FBEBD2" stroke="#9A5B07" stroke-width="2"/><text x="346" y="1172">Master and review roles</text>
+<line x1="600" y1="1165" x2="660" y2="1165" stroke="#1F3A66" stroke-width="3" marker-end="url(#a)"/><text x="672" y="1172">HTTP / JSON call</text>
+</g>
+<text x="40" y="1220" font-size="15" fill="#718096">Models shown are those of the Sprint 5 measurement setup (docs/measurement-results.md); any Ollama model can be used. The Sprint 1 backend API (backend/) is no longer used.</text>
+</svg>

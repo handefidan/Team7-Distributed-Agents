@@ -3,7 +3,7 @@
 All project specifications, architecture diagrams, API contracts, quality gates, and sprint reports are organized under `docs/`.
 
 ## 1. Architecture & System Specifications
-- [System Architecture Overview](architecture.md) · [Architecture Diagram](architecture.png)
+- [System Architecture Overview](architecture.md) · [Final Architecture Diagram](architecture-final.png) · [Sprint 1–2 Diagram](architecture.png)
 - [Requirements Specification](requirements-specification.md)
 - [Task Capability Mapping](task-capability-mapping.md)
 - [Model Evaluation Criteria](model-evaluation-criteria.md)
