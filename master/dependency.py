@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime
 from enum import Enum
 from uuid import UUID, uuid4
@@ -6,6 +7,9 @@ from pydantic import BaseModel, Field
 
 from master.decompose import DecomposeResponse
 from shared.schemas import CapabilityScores, TaskSpec, TaskType
+
+
+logger = logging.getLogger("master.dependency")
 
 
 def _utcnow() -> datetime:
@@ -108,6 +112,12 @@ class DependencyManager:
 
         for subtask in decomp.tasks:
             task_uuid = self.label_map[subtask.task_id]
+            unknown = [d for d in subtask.dependencies if d not in self.label_map]
+            if unknown:
+                # The model sometimes invents labels; they are ignored, but logged so it is visible.
+                logger.warning(
+                    "task %s depends on unknown task label(s) %s; ignoring them", subtask.task_id, unknown
+                )
             dep_uuids = [
                 self.label_map[dep_label]
                 for dep_label in subtask.dependencies

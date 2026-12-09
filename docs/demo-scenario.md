@@ -13,25 +13,25 @@ Then one agent is made to fail, and the master moves the task to another agent.
 
 ## Agents
 
-Scores are demo values chosen so that every agent gets work and one has a fallback; replace them with the team's real
+Scores are demo values chosen so that every agent gets work and one has a fallback, with the current thresholds (main capability ≥ 80, second ≥ 70; see `master/classify.py`); replace them with the team's real
 scores from `backend/agents.json` if you prefer. `agent_id` may only contain letters, digits, `-` and `_`.
 
 | agent_id | Port | Model | coding | reasoning | context | Gets |
 |---|---|---|---|---|---|---|
-| `agent-coder` | 8001 | `qwen3:4b` | 90 | 65 | 60 | T2 backend, T3 frontend |
-| `agent-reasoner` | 8002 | `gemma3:4b` | 65 | 90 | 75 | T1 database, T4 testing |
-| `agent-writer` | 8003 | `llama3.2:3b` | 60 | 70 | 90 | T5 documentation |
-| `agent-backup` | 8004 | `phi4-mini` | 80 | 60 | 60 | only if `agent-coder` fails (backend, frontend) |
+| `agent-coder` | 8001 | `qwen3:4b` | 90 | 72 | 72 | T2 backend, T3 frontend |
+| `agent-reasoner` | 8002 | `gemma3:4b` | 72 | 90 | 75 | T1 database, T4 testing |
+| `agent-writer` | 8003 | `llama3.2:3b` | 60 | 72 | 90 | T5 documentation |
+| `agent-backup` | 8004 | `phi4-mini` | 82 | 70 | 70 | only if `agent-coder` fails (backend, frontend) |
 
 ## The plan (the master's built-in decomposition, used when its own model is not available)
 
 | Task | Type | Depends on | Needs (coding / reasoning / context) |
 |---|---|---|---|
-| T1 Database Schema Design | database | – | 60 / 80 / 0 |
-| T2 Backend REST APIs | backend | T1 | 80 / 60 / 0 |
-| T3 Frontend UI | frontend | T2 | 80 / 0 / 60 |
-| T4 Automated Tests | testing | T2, T3 | 60 / 80 / 0 |
-| T5 Documentation | documentation | T2 | 0 / 60 / 80 |
+| T1 Database Schema Design | database | – | 70 / 80 / 0 |
+| T2 Backend REST APIs | backend | T1 | 80 / 70 / 0 |
+| T3 Frontend UI | frontend | T2 | 80 / 0 / 70 |
+| T4 Automated Tests | testing | T2, T3 | 70 / 80 / 0 |
+| T5 Documentation | documentation | T2 | 0 / 70 / 80 |
 
 Order enforced by the master: T1 → T2 → (T3 and T5 together) → T4. With a real model decomposing the
 requirement the list can differ; the checks stay the same.
@@ -67,10 +67,10 @@ Restart the master before the demo so that only one plan exists.
 
 1. **Register the agents** – `POST /api/v1/agents`, four times:
    ```json
-   {"agent_id":"agent-coder","base_url":"http://127.0.0.1:8001","model":"qwen3:4b","capabilities":{"coding":90,"reasoning":65,"context":60}}
-   {"agent_id":"agent-reasoner","base_url":"http://127.0.0.1:8002","model":"gemma3:4b","capabilities":{"coding":65,"reasoning":90,"context":75}}
-   {"agent_id":"agent-writer","base_url":"http://127.0.0.1:8003","model":"llama3.2:3b","capabilities":{"coding":60,"reasoning":70,"context":90}}
-   {"agent_id":"agent-backup","base_url":"http://127.0.0.1:8004","model":"phi4-mini","capabilities":{"coding":80,"reasoning":60,"context":60}}
+   {"agent_id":"agent-coder","base_url":"http://127.0.0.1:8001","model":"qwen3:4b","capabilities":{"coding":90,"reasoning":72,"context":72}}
+   {"agent_id":"agent-reasoner","base_url":"http://127.0.0.1:8002","model":"gemma3:4b","capabilities":{"coding":72,"reasoning":90,"context":75}}
+   {"agent_id":"agent-writer","base_url":"http://127.0.0.1:8003","model":"llama3.2:3b","capabilities":{"coding":60,"reasoning":72,"context":90}}
+   {"agent_id":"agent-backup","base_url":"http://127.0.0.1:8004","model":"phi4-mini","capabilities":{"coding":82,"reasoning":70,"context":70}}
    ```
    Expect `201` each.
 2. **Decompose** – `POST /api/v1/requirements/decompose_and_map` with the requirement. Expect 5 tasks: T1 `pending`, the rest `blocked`.
@@ -91,7 +91,7 @@ another suitable agent; after 3 failed tries or when no agent is left, the task 
 
 ## Rehearsal
 
-Run on one machine with 4 real agent processes and the real master; only the Ollama server was a stand-in that
+Run in Sprint 3–4 (thresholds 80 / 60 at the time; the scores above were raised in Sprint 5 so the same assignment holds with 80 / 70) on one machine with 4 real agent processes and the real master; only the Ollama server was a stand-in that
 answers `FAKE-MODEL[<model>] result for: <task title>` (the sandbox has no Ollama):
 
 | Check | Result |

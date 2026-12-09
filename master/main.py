@@ -7,6 +7,7 @@ Run:  python -m master.main
 """
 
 import asyncio
+import ipaddress
 import json
 import logging
 import os
@@ -459,31 +460,34 @@ def create_app(
         if not review_candidates:
             return "approved", None
 
-        statuses = await fetch_statuses(app.state.http, review_candidates, AGENT_HEALTH_TIMEOUT_SECONDS)
-        chosen: AgentRegistration | None = None
-        for cand in review_candidates:
-            if statuses.get(cand.agent_id) != AgentStatus.IDLE:
-                continue
+        # Same lock as select_and_dispatch: two tasks finishing at once must not both pick
+        # the same idle review agent (the second send would be rejected and skip the review).
+        async with dispatch_lock:
+            statuses = await fetch_statuses(app.state.http, review_candidates, AGENT_HEALTH_TIMEOUT_SECONDS)
+            chosen: AgentRegistration | None = None
+            for cand in review_candidates:
+                if statuses.get(cand.agent_id) != AgentStatus.IDLE:
+                    continue
+                try:
+                    h_resp = await app.state.http.get(
+                        f"{str(cand.base_url).rstrip('/')}/agent/v1/health",
+                        timeout=AGENT_HEALTH_TIMEOUT_SECONDS,
+                    )
+                    if h_resp.status_code == 200:
+                        stypes = h_resp.json().get("supported_types", [])
+                        if stypes == [TaskType.REVIEW.value]:
+                            chosen = cand
+                            break
+                except Exception:
+                    continue
+
+            if chosen is None:
+                return "approved", None
+
             try:
-                h_resp = await app.state.http.get(
-                    f"{str(cand.base_url).rstrip('/')}/agent/v1/health",
-                    timeout=AGENT_HEALTH_TIMEOUT_SECONDS,
-                )
-                if h_resp.status_code == 200:
-                    stypes = h_resp.json().get("supported_types", [])
-                    if stypes == [TaskType.REVIEW.value]:
-                        chosen = cand
-                        break
-            except Exception:
-                continue
-
-        if chosen is None:
-            return "approved", None
-
-        try:
-            rec = await dispatch_to_agent(chosen, review_spec)
-        except HTTPException:
-            return "approved", None
+                rec = await dispatch_to_agent(chosen, review_spec)
+            except HTTPException:
+                return "approved", None
 
         if rec.status != DispatchStatus.ACKNOWLEDGED:
             return "approved", None
@@ -687,7 +691,13 @@ def create_app(
         """Serve the assembled live preview directly as HTML (for opening in a new tab)."""
         files = extract_project_files(dep_manager)
         preview = build_preview_html(files, dep_manager.project_title)
-        return HTMLResponse(content=preview["html"])
+        # The page is model-generated code served from the master's own origin: the CSP sandbox
+        # gives it an opaque origin (like the dashboard's sandboxed iframe), so its scripts
+        # cannot call the master API with the dashboard's origin.
+        return HTMLResponse(
+            content=preview["html"],
+            headers={"Content-Security-Policy": "sandbox allow-scripts allow-forms allow-modals"},
+        )
 
     @app.get("/api/v1/plan/export/zip")
     def export_plan_zip():
@@ -795,6 +805,14 @@ def create_app(
         req = payload or AutoConnectPayload()
         raw_ip = req.client_ip or (request.client.host if request.client else "127.0.0.1")
         client_ip = "127.0.0.1" if raw_ip == "testclient" else raw_ip
+        # Only a plain IP address is probed: a host name or URL here would let a caller point
+        # the master at arbitrary addresses.
+        try:
+            client_ip = str(ipaddress.ip_address(client_ip.strip()))
+        except ValueError:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"client_ip '{raw_ip}' is not an IP address")
+        if not all(1 <= p <= 65535 for p in req.ports):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "ports must be between 1 and 65535")
 
         target_ips: list[str] = [client_ip]
         peers = get_tailscale_peers() if req.scan_tailnet else []
@@ -859,7 +877,9 @@ def create_app(
         safe_model = re.sub(r"[^A-Za-z0-9_.:/-]", "", model)
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "-", agent_id)[:64]
         safe_port = port if 1024 <= port <= 65535 else 8001
-        master_url = str(request.base_url).rstrip("/")
+        # The script is piped into bash, and base_url comes from the request's Host header:
+        # keep only URL characters so nothing can break out of the quoted MASTER_URL.
+        master_url = re.sub(r"[^A-Za-z0-9_.:/\[\]-]", "", str(request.base_url).rstrip("/"))
         return (
             "#!/usr/bin/env bash\n"
             "set -euo pipefail\n"

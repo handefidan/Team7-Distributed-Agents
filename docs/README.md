@@ -21,7 +21,7 @@ All project specifications, architecture diagrams, API contracts, quality gates,
 - [Product Backlog & Definition of Done (DoD)](product-backlog-and-dod.md)
 
 ## 4. Sprint Reports & Architecture Snapshots
-- **Sprint 1:** [Sprint 1 Report](Team7_Sprint1_Report%20.docx) · [Architecture v1](Team7_Architecture_Sprint1.docx)
+- **Sprint 1:** [Sprint 1 Report](Team7_Sprint1_Report.docx) · [Architecture v1](Team7_Architecture_Sprint1.docx)
 - **Sprint 2:** [Sprint 2 Report](Team7_Sprint2_Report.docx) · [Architecture v2](Team7_Architecture_Sprint2.docx)
 - **Sprint 3:** [Sprint 3 Report](Team7_Sprint3_Report-v2.docx) · [Architecture v3](Team7_Architecture_Sprint3.docx)
 - **Sprint 4:** [Sprint 4 Report](Team7_Sprint4_Report.docx)

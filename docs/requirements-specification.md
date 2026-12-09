@@ -44,7 +44,7 @@ The **Distributed Autonomous Multi-Agent Software Development Platform** orchest
 ### 2.3 Fixed Capability Threshold Mapping & Selection Algorithm
 - **FR-05: Dynamic Task Routing & Capability Benchmarking (Master)**
   - Endpoint: `POST /api/v1/tasks/dispatch` (Payload: `TaskSpec`).
-  - Automatically derives `required_capabilities` per task category via `master/classify.py` (Main capability threshold = 80, Secondary capability threshold = 60).
+  - Automatically derives `required_capabilities` per task category via `master/classify.py` (Main capability threshold = 80, Secondary capability threshold = 70).
   - Filters candidate agents based on threshold compliance (`agent.capabilities >= required_capabilities`).
   - Selects candidate with highest total score; breaks ties deterministically using `agent_id`. Returns HTTP `404 Not Found` if no registered agent meets the criteria.
 

@@ -1,7 +1,7 @@
 # Architecture Document
 
 **Project:** Distributed AI Software Development Platform (CM6453 Software Processes, Team 7)
-**Version:** 1.1 (end of Sprint 1, updated with Sprint 2 code) · **Author:** Nehir Tunç
+**Version:** 1.2 (Sprint 5, final system; sections 2–3 updated in the Sprint 5 code and documentation review) · **Author:** Nehir Tunç
 
 ## 1. Overview
 
@@ -9,28 +9,36 @@ A user enters a software requirement. A **master agent** splits it into subtasks
 
 ![Architecture diagram](architecture.png)
 
+*The diagram shows the Sprint 1–2 state. The components drawn dashed there (shared results, test and integration, review agent, reassignment, dashboard) were built in Sprints 3–5 and are described in section 2; the dashboard now talks to the Master API, and the Sprint 1 backend API is no longer used.*
+
 ## 2. Components
 
 | Component | Location in the repository | What it does |
 |---|---|---|
-| Web interface | `frontend/index.html` | Requirement form, task list, agent list and agent registration form. |
-| Sprint 1 backend API | `backend/main.py`, `backend/master_agent.py`, `backend/agents.json` | FastAPI app used by the web interface today: `/api/decompose` splits a requirement, `/api/agents` adds, lists and removes agents (stored in `agents.json`). |
-| Master API | `master/main.py`, `master/decompose.py` | FastAPI app on port 8000: decomposes a requirement (`/api/v1/requirements/decompose`), registers agents, sends a task to a chosen agent and keeps the dispatch records (`/api/v1/agents`, `/api/v1/agents/{id}/tasks`, `/api/v1/tasks`). |
-| Worker agent | `agent/main.py` | One per computer (port 8001 and up). Receives a task, accepts or rejects it (wrong agent, unsupported type, full queue), runs it on its own Ollama model and reports health and result. |
-| Shared code | `shared/schemas.py`, `shared/network.py` | Message formats (the API contract) and network address settings. |
-| Tests and CI | `tests/`, `.github/workflows/ci.yml` | pytest suite that runs on every push and pull request. |
+| Dashboard (web interface) | `frontend/index.html` | Served by the master at `/`. Requirement input, plan and task status, agent health, connect/join, logs, timing metrics, live preview, ZIP and GitHub export. |
+| Master API | `master/main.py` | FastAPI app on port 8000. Registers agents, decomposes requirements, dispatches tasks, runs whole plans, serves the dashboard, reports and exports. |
+| Decomposition | `master/decompose.py` | Splits the requirement into typed subtasks with dependencies using the master's local Ollama model; falls back to a fixed five-task plan when the model is not available. |
+| Classification & selection | `master/classify.py`, `master/selection.py` | Turns a task type into minimum scores (main ≥ 80, second ≥ 70) and picks the idle agent with the highest total score that meets them. |
+| Dependency management | `master/dependency.py` | Maps `T1`, `T2` … to UUIDs, rejects cycles, keeps tasks blocked until their prerequisites are completed and passes their outputs on. Records per-task timing metrics. |
+| Orchestrator | `master/orchestrator.py` | Runs the plan: sends ready tasks in parallel, collects results, asks the Review Agent, and applies the recovery rules (`docs/error-recovery.md`). |
+| Integration & export | `master/exporter.py` | Collects the files written by the agents into one project folder tree, ZIP, live preview and GitHub publish. |
+| Reporting | `master/reporting.py` | Agent/model comparison: quality (success rate, attempts) against speed. |
+| Worker agent | `agent/main.py` | One per computer (port 8001 and up). Acknowledges a task at once, runs it on its own Ollama model in the background, checks output quality, and reports health and result. Run with `AGENT_SUPPORTED_TYPES=review` it is the Review Agent. |
+| Shared code | `shared/schemas.py`, `shared/network.py`, `shared/quality.py` | Message formats (API contract), Tailscale address binding, output quality gates. |
+| Legacy Sprint 1 API | `backend/` | First prototype, replaced by the master API. `backend/agents.json` is still the master's default agent list. |
+| Tests and CI | `tests/`, `.github/workflows/ci.yml` | pytest suite (see `docs/feature-test-matrix.md`) run on every push and pull request. |
 
 If the local model is not available, decomposition falls back to a fixed five-task breakdown, so the endpoint still works offline and in tests.
 
 ## 3. Main flow
 
-1. The user types a requirement in the web interface.
-2. The interface sends it to the backend (`/api/decompose`).
-3. A local LLM splits it into subtasks (id, title, category, description, dependencies).
-4. The interface shows the task list and the registered agents.
-5. The master registers a worker agent and sends it a task (`POST /api/v1/agents/{id}/tasks`).
-6. The agent answers at once with an acknowledgement (accepted or rejected, queue position) and runs the task in the background; its result is read with `GET /agent/v1/tasks/{task_id}/result`.
-7. *(Sprint 3 to 5)* Results are collected in a shared repository, tested, integrated and shown on a dashboard.
+1. The user types a requirement in the dashboard.
+2. The master decomposes it (`POST /api/v1/requirements/decompose_and_map`): subtasks with a type, dependencies and required scores, mapped to UUIDs.
+3. Worker agents are registered (`POST /api/v1/agents`, the dashboard's **Connect** button, or the worker registers itself with `MASTER_URL`).
+4. The user starts the run (`POST /api/v1/plan/run`). For every ready task the master picks the best idle qualifying agent and sends it the task with its prerequisites' outputs in `context`.
+5. The agent acknowledges at once and runs the task on its Ollama model; the master polls `GET /agent/v1/tasks/{task_id}/result`.
+6. A completed output is checked by a Review Agent when one is available. A failure or rejection sends the task to the next suitable agent (up to 3 attempts); tasks after a failed task stay blocked.
+7. Completed outputs unblock the next tasks. At the end, the generated files are integrated into one project (preview, ZIP, GitHub), the dashboard shows status and timing metrics, and `GET /api/v1/reports/agents` gives the agent/model comparison.
 
 ## 4. Data
 

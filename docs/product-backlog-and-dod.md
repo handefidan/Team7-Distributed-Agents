@@ -3,7 +3,7 @@
 ## 1. Project & Team Information
 - **Project Name:** Distributed Autonomous Multi-Agent Software Development Platform
 - **Team:** Team 7
-- **Sprint Window:** Sprint 1, Sprint 2, Sprint 3 & Sprint 4
+- **Sprint Window:** Sprint 1 – Sprint 5
 
 ### Team Members & Assigned Domains
 | Full Name | Student ID | Primary Sprint 1 & 2 Responsibilities | Sprint 3 & Sprint 4 Responsibilities (Trello Aligned) |
@@ -33,12 +33,12 @@
 A backlog item or technical deliverable is considered **Done** only when all the following benchmarks are satisfied:
 
 1. **Schema & Model Compliance:** All data models and payloads strictly adhere to `shared/schemas.py` (`AgentRegistration`, `TaskSpec`, `TaskMessage`, `TaskAcknowledgement`, `DispatchRecord`, `TaskResult`, `CapabilityScores`, `TaskType`).
-2. **Deterministic Test Verification:** All unit and integration test suites in `tests/` (`test_classify.py`, `test_decompose.py`, `test_dependency.py`, `test_dispatch.py`, `test_orchestrator.py`, `test_selection.py`, and review/recovery suites) execute and pass 100% via `python -m pytest` using mock transports (`httpx.MockTransport`, `httpx.ASGITransport`) without requiring live external daemons.
+2. **Deterministic Test Verification:** All unit and integration test suites in `tests/` (`test_classify.py`, `test_decompose.py`, `test_dependency.py`, `test_dispatch.py`, `test_orchestrator.py`, `test_selection.py`, review/recovery, quality, exporter, dashboard and regression suites; see `docs/feature-test-matrix.md`) execute and pass 100% via `python -m pytest` using mock transports (`httpx.MockTransport`, `httpx.ASGITransport`) without requiring live external daemons.
 3. **Dependency & Execution Guardrails:** Tasks with incomplete prerequisite dependencies are blocked from dispatch with HTTP 400 Bad Request, cyclic graphs are rejected with HTTP 422, and completing upstream tasks automatically injects outputs into downstream task `context` fields.
-4. **Capability Mapping Enforcement:** Subtasks automatically inherit calibrated capability thresholds (`coding`, `reasoning`, `context`) based on `master/classify.py` rules (Main threshold: 80, Secondary threshold: 60) to distribute work across viable agents.
+4. **Capability Mapping Enforcement:** Subtasks automatically inherit calibrated capability thresholds (`coding`, `reasoning`, `context`) based on `master/classify.py` rules (Main threshold: 80, Secondary threshold: 70 — raised from 60 in Sprint 4 calibration) to distribute work across viable agents.
 5. **Non-Blocking Operation:** Worker agents synchronously acknowledge tasks within SLA bounds (`<= 200 ms`), offloading execution to background workers via FastAPI `BackgroundTasks`.
-6. **Idempotency & Resiliency:** Resending existing tasks returns cached acknowledgments (`duplicate: True`). Unreachable/closed hosts (503), timeouts (504), full queues (rejection), and invalid candidates (404) are gracefully handled with automatic failover reassignment (max 2 attempts) and downstream pause rules.
-7. **Automated Review & Single-Retry Recovery:** Completed task outputs are automatically routed to the Review Agent (`approve` or `revise + reason`); rejected outputs trigger exactly one automated re-execution attempt, and every task persists a queryable execution attempt history.
+6. **Idempotency & Resiliency:** Resending existing tasks returns cached acknowledgments (`duplicate: True`). Unreachable/closed hosts (503), timeouts (504), full queues (rejection), and invalid candidates (404) are gracefully handled with automatic failover reassignment (up to `MAX_TASK_ATTEMPTS` = 3 attempts, each on a different agent) and downstream pause rules (`docs/error-recovery.md`).
+7. **Automated Review & Single-Retry Recovery:** Completed task outputs are automatically routed to the Review Agent (`approve` or `revise + reason`); a rejected or malformed review is handled like any other failure (the task moves to the next suitable agent within the same 3-attempt limit), and every task persists a queryable execution attempt history.
 8. **Configuration & Security Standard:** Environment variables (`AGENT_ID`, `AGENT_MODEL`, `AGENT_SUPPORTED_TYPES`, `AGENT_MAX_QUEUE`, `OLLAMA_BASE_URL`, `MASTER_PORT`, `AGENT_PORT`, `TAILSCALE_IP`) function seamlessly with strict Tailscale private IPv4 binding.
 9. **Repository Cleanliness:** All PRs undergo peer review before merging into `main` with semantic commit messages, CI remains 100% green, and `README.md` / SRS / Sprint documentation are fully updated.
 
@@ -71,3 +71,4 @@ A backlog item or technical deliverable is considered **Done** only when all the
 | `[S4 \| W7–W8]` | Failover & Audit Log | **Failover Reassignment, Execution Audit History & Retry Loop:** Reassign rejected/unreachable tasks (max 2 attempts), store queryable per-task execution attempt history, and trigger single retry upon Review Agent rejection. | Sprint 4 | Berat |
 | `[S4 \| W7–W8]` | E2E Pipeline & Demo | **End-to-End Automated Pipeline, Recovery Rules & Live Rehearsal:** Wire automated flow (removing manual `/complete` steps), codify fault-recovery rules, update messaging/API specs, and lead multi-machine Tailscale rehearsal & Sprint 4 Review/Retro. | Sprint 4 | Nehir |
 | `[S4 \| W7–W8]` | Integration & Reporting | **Failover Integration Tests, Quality Gates & Sprint 4 Reporting:** Add reassignment E2E tests and strict output quality gates in CI, author Sprint 4 Report, update README/env docs, and prepare Sprint 5 Backlog. | Sprint 4 | Eyad |
+| `[S5 \| W9–W10]` | Code & Doc Review, Final Presentation | **GitHub Code and Documentation Review & Final Presentation:** Review the code and documents on GitHub, fix the issues found without changing the architecture (input checks, concurrency, docs that no longer match the code, test traceability matrix), and prepare the final presentation. | Sprint 5 | Hande |
