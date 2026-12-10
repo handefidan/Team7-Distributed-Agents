@@ -25,3 +25,4 @@ All project specifications, architecture diagrams, API contracts, quality gates,
 - **Sprint 2:** [Sprint 2 Report](Team7_Sprint2_Report.docx) · [Architecture v2](Team7_Architecture_Sprint2.docx)
 - **Sprint 3:** [Sprint 3 Report](Team7_Sprint3_Report-v2.docx) · [Architecture v3](Team7_Architecture_Sprint3.docx)
 - **Sprint 4:** [Sprint 4 Report](Team7_Sprint4_Report.docx)
+- **Sprint 5:** [Sprint 5 Report](Team7_Sprint5_Report.docx) · [Final Architecture](architecture.md)

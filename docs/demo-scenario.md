@@ -1,4 +1,4 @@
-# Demo Scenario (Sprint 3 and 4)
+# Demo Scenario (Final Demo, Sprint 5)
 
 Owner: Nehir Tunç · Flow: [api/message-flow.md](api/message-flow.md) · Failure rules: [error-recovery.md](error-recovery.md)
 
