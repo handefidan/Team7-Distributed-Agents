@@ -55,14 +55,15 @@ Evaluates effective context window size, instruction following across long promp
 
 ## 4. Agent Dispatch Threshold Rules (`master/classify.py`)
 
-Subtasks are automatically mapped to fixed capability thresholds (Main capability >= **80**, Secondary capability >= **60**, Unrequired capability = **0**). Candidate agents must meet or exceed **all** non-zero capability requirements to be eligible for selection:
+Subtasks are automatically mapped to fixed capability thresholds (Main capability >= **80**, Secondary capability >= **70**, Unrequired capability = **0**; set by `MAIN_CAPABILITY_THRESHOLD` / `SECOND_CAPABILITY_THRESHOLD`, secondary raised from 60 to 70 in Sprint 4). Candidate agents must meet or exceed **all** non-zero capability requirements to be eligible for selection:
 
-| Task Type (`TaskType`) | Main Capability (>= 80) | Secondary Capability (>= 60) | Unrequired (0) |
+| Task Type (`TaskType`) | Main Capability (>= 80) | Secondary Capability (>= 70) | Unrequired (0) |
 | :--- | :--- | :--- | :--- |
-| `requirements` | `reasoning` (80) | `context` (60) | `coding` (0) |
-| `database` | `reasoning` (80) | `coding` (60) | `context` (0) |
-| `backend` | `coding` (80) | `reasoning` (60) | `context` (0) |
-| `frontend` | `coding` (80) | `context` (60) | `reasoning` (0) |
-| `testing` | `reasoning` (80) | `coding` (60) | `context` (0) |
-| `integration` | `context` (80) | `reasoning` (60) | `coding` (0) |
-| `documentation` | `context` (80) | `reasoning` (60) | `coding` (0) |
+| `requirements` | `reasoning` (80) | `context` (70) | `coding` (0) |
+| `database` | `reasoning` (80) | `coding` (70) | `context` (0) |
+| `backend` | `coding` (80) | `reasoning` (70) | `context` (0) |
+| `frontend` | `coding` (80) | `context` (70) | `reasoning` (0) |
+| `testing` | `reasoning` (80) | `coding` (70) | `context` (0) |
+| `integration` | `context` (80) | `reasoning` (70) | `coding` (0) |
+| `documentation` | `context` (80) | `reasoning` (70) | `coding` (0) |
+| `review` | `reasoning` (80) | `coding` (70) | `context` (0) |

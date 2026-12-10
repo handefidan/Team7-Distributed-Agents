@@ -20,9 +20,10 @@ The master agent splits a requirement into subtasks and gives each one a **type*
 | `testing` | reasoning | coding | Choosing which cases to test needs thinking; the test code is simple. |
 | `integration` | context | reasoning | Joins the work of several agents, so it must keep many files in mind. |
 | `documentation` | context | reasoning | Reads the whole project and summarises it. |
+| `review` | reasoning | coding | Judges another agent's output against the task and explains what to fix (Review Agent, Sprint 4). |
 
 ## 3. How the master uses it
 
 1. The decomposition gives a subtask a type, for example `backend`.
-2. The classifier (`master/classify.py`) turns the type into required scores: the main capability needs at least **80**, the second at least **60**, the third **0**. For `backend` this is coding 80, reasoning 60, context 0. The values are put on the subtask as `required_capabilities`.
+2. The classifier (`master/classify.py`) turns the type into required scores: the main capability needs at least **80**, the second at least **70**, the third **0**. For `backend` this is coding 80, reasoning 70, context 0. (The second threshold was raised from 60 to 70 in Sprint 4 after calibration on the real models; both values can be changed with `MAIN_CAPABILITY_THRESHOLD` and `SECOND_CAPABILITY_THRESHOLD`.) The values are put on the subtask as `required_capabilities`.
 3. The selection algorithm (`master/selection.py`) keeps only the agents whose three scores all meet the required scores, and picks the one with the highest total score. If no agent qualifies, nothing is sent.

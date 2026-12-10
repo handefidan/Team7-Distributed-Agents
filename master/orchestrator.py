@@ -115,6 +115,7 @@ async def run_task(
 
         agent_id = sent.agent.agent_id if sent.agent else None
         attempts += 1
+        busy_waited = 0.0  # the busy-wait limit is per wait, not summed over every attempt of the task
 
         if sent.kind == "accepted":
             outcome, text = await _wait_for_result(sent.agent, task_uuid, fetch_result, settings)

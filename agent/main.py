@@ -284,7 +284,9 @@ def create_app(
             queue.remove(task)
 
     @app.post("/agent/v1/tasks", response_model=TaskAcknowledgement)
-    def receive_task(task: TaskMessage, background_tasks: BackgroundTasks) -> TaskAcknowledgement:
+    async def receive_task(task: TaskMessage, background_tasks: BackgroundTasks) -> TaskAcknowledgement:
+        # async (not a thread-pool `def`) so the queue-size check and the append below run on the
+        # event loop, together with run_task's queue.remove: concurrent sends cannot overfill the queue.
         previous = results.get(task.task_id)
         # Same task_id again = same task, answered from the first ack. A task that failed (or was
         # rejected earlier) may be sent again, so the master can retry it after a fix.

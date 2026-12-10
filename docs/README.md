@@ -3,11 +3,11 @@
 All project specifications, architecture diagrams, API contracts, quality gates, and sprint reports are organized under `docs/`.
 
 ## 1. Architecture & System Specifications
-- [System Architecture Overview](architecture.md) · [Architecture Diagram](architecture.png)
+- [System Architecture Overview](architecture.md) · [Final Architecture Diagram](architecture-final.png) · [Sprint 1–2 Diagram](architecture.png)
 - [Requirements Specification](requirements-specification.md)
 - [Task Capability Mapping](task-capability-mapping.md)
 - [Model Evaluation Criteria](model-evaluation-criteria.md)
-- [Demo Scenario Walkthrough](demo-scenario.md) · [Dashboard Screenshot](screenshot-2026-10-07.png)
+- [Demo Scenario Walkthrough](demo-scenario.md) · [Dashboard Screenshot](dashboard-screenshot.png) · [Early model notes, Sprint 1](screenshot-2026-10-07.png)
 
 ## 2. API Contracts & Reliability
 - [Task Dispatch API Contract (v1.0)](api/task-dispatch-contract.md)
@@ -21,7 +21,7 @@ All project specifications, architecture diagrams, API contracts, quality gates,
 - [Product Backlog & Definition of Done (DoD)](product-backlog-and-dod.md)
 
 ## 4. Sprint Reports & Architecture Snapshots
-- **Sprint 1:** [Sprint 1 Report](Team7_Sprint1_Report%20.docx) · [Architecture v1](Team7_Architecture_Sprint1.docx)
+- **Sprint 1:** [Sprint 1 Report](Team7_Sprint1_Report.docx) · [Architecture v1](Team7_Architecture_Sprint1.docx)
 - **Sprint 2:** [Sprint 2 Report](Team7_Sprint2_Report.docx) · [Architecture v2](Team7_Architecture_Sprint2.docx)
 - **Sprint 3:** [Sprint 3 Report](Team7_Sprint3_Report-v2.docx) · [Architecture v3](Team7_Architecture_Sprint3.docx)
 - **Sprint 4:** [Sprint 4 Report](Team7_Sprint4_Report.docx)
