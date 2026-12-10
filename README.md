@@ -153,7 +153,7 @@ python -m master.main
 | :--- | :--- | :--- | :--- | :--- |
 | **Hande Fidan** | `desktop-an9k85f` | Windows | `100.85.21.3` | `http://100.85.21.3:8000` (Master / Worker) |
 | **Eyad Zaidan** | `desktop-k9ng56c` | Windows | `100.126.217.63` | `http://100.126.217.63:8001` |
-| **Berat Ermiş** | `desktop-pv3c28o` | Windows | `100.103.232.30` | `http://100.103.232.30:8001` |
+| **Mert Durdu** | `desktop-pv3c28o` | Windows | `100.103.232.30` | `http://100.103.232.30:8001` |
 | **Berat Ermiş (Linux)** | `miyavmoto` | Linux | `100.98.137.24` | `http://100.98.137.24:8001` |
 | **Nehir Tunç** | `nehirtun` | Windows | `100.107.247.59` | `http://100.107.247.59:8001` |
 
