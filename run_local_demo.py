@@ -109,9 +109,9 @@ def main() -> None:
         "TASK_RESULT_TIMEOUT_SECONDS": "360",
         "MAX_BUSY_WAIT_SECONDS": "600",
         "MASTER_OLLAMA_MODEL": default_master_model,
-        # Demo modunda yetenek gereksinimleri 15 puan düşürülür (80->65, 70->55)
-        "MAIN_CAPABILITY_THRESHOLD": "65",
-        "SECOND_CAPABILITY_THRESHOLD": "55",
+        # Demo modunda yetenek gereksinimleri daha da düşürülür (65->55, 55->45)
+        "MAIN_CAPABILITY_THRESHOLD": "55",
+        "SECOND_CAPABILITY_THRESHOLD": "45",
     }
     processes: list[subprocess.Popen] = []
 

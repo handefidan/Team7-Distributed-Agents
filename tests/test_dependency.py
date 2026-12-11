@@ -1,6 +1,7 @@
 """Automated tests for Sprint 3 Dependency Resolution."""
 
 import pytest
+from master.classify import MAIN_THRESHOLD
 from master.decompose import DecomposeResponse, SubTask
 from master.dependency import DependencyManager, TaskLifecycleStatus
 from shared.schemas import TaskType
@@ -150,7 +151,7 @@ def test_task_spec_has_uuids_capabilities_and_dependency_outputs():
     spec = manager.to_task_spec(t2)
     assert spec.task_id == t2 and spec.depends_on == [t1]
     assert spec.context == {"dependency_outputs": {"T1": "CREATE TABLE books(...)"}}
-    assert spec.required_capabilities.coding == 80  # backend: coding is the main skill
+    assert spec.required_capabilities.coding == MAIN_THRESHOLD  # backend: coding is the main skill
 
 
 # ---- API level ----

@@ -13,8 +13,8 @@ import os
 
 from shared.schemas import CapabilityScores, TaskType
 
-MAIN_THRESHOLD = int(os.getenv("MAIN_CAPABILITY_THRESHOLD", "80"))
-SECOND_THRESHOLD = int(os.getenv("SECOND_CAPABILITY_THRESHOLD", "70"))
+MAIN_THRESHOLD = int(os.getenv("MAIN_CAPABILITY_THRESHOLD", "65"))
+SECOND_THRESHOLD = int(os.getenv("SECOND_CAPABILITY_THRESHOLD", "55"))
 
 # task type -> (main capability, second capability)
 TYPE_CAPABILITIES: dict[TaskType, tuple[str, str]] = {

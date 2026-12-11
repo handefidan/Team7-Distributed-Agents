@@ -27,15 +27,20 @@ def _meets_requirements(capabilities: CapabilityScores, required: CapabilityScor
     )
 
 
-def _score(agent: AgentRegistration) -> tuple[int, str]:
-    # agent_id breaks ties so the pick is deterministic.
-    return sum(getattr(agent.capabilities, field) for field in CAPABILITY_FIELDS), agent.agent_id
+def _score(agent: AgentRegistration, required: CapabilityScores) -> tuple[int, int, str]:
+    # Prefer agents strongest on the capabilities this task actually requires,
+    # then overall score, with agent_id breaking ties deterministically.
+    weighted = sum(
+        getattr(agent.capabilities, field) * getattr(required, field) for field in CAPABILITY_FIELDS
+    )
+    total = sum(getattr(agent.capabilities, field) for field in CAPABILITY_FIELDS)
+    return weighted, total, agent.agent_id
 
 
 def qualifying_agents(agents: list[AgentRegistration], task: TaskSpec) -> list[AgentRegistration]:
     """Agents whose every capability score meets the task's requirement, best first."""
     matches = [a for a in agents if _meets_requirements(a.capabilities, task.required_capabilities)]
-    return sorted(matches, key=_score, reverse=True)
+    return sorted(matches, key=lambda a: _score(a, task.required_capabilities), reverse=True)
 
 
 def select_agent(agents: list[AgentRegistration], task: TaskSpec) -> AgentRegistration | None:

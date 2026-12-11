@@ -145,8 +145,8 @@ def main() -> None:
         "MAX_BUSY_WAIT_SECONDS": "600",
         "MASTER_OLLAMA_MODEL": model,
         "MASTER_AGENTS_FILE": "__no_default_agents__",  # Start clean with ONLY our single local agent
-        "MAIN_CAPABILITY_THRESHOLD": "65",
-        "SECOND_CAPABILITY_THRESHOLD": "55",
+        "MAIN_CAPABILITY_THRESHOLD": "55",
+        "SECOND_CAPABILITY_THRESHOLD": "45",
         "GITHUB_CONFIG_FILE": str(CONFIG_FILE),
     }
 

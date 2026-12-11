@@ -35,11 +35,11 @@ Requirements:
 """
 
 _FALLBACK_SPECS = [
-    ("T1", "Database Schema Design", "database", "Design relational tables, schemas, and migrations.", (70, 85, 70), []),
-    ("T2", "Backend API Services", "backend", "Implement authentication and core business REST endpoints.", (90, 80, 85), ["T1"]),
-    ("T3", "Frontend UI Components", "frontend", "Build responsive user views, search forms, and interaction modals.", (85, 70, 75), ["T2"]),
-    ("T4", "Unit and Integration Testing", "test", "Create automated test suites and validation mocks.", (80, 90, 80), ["T3"]),
-    ("T5", "API & System Documentation", "docs", "Generate OpenAPI specifications and developer setup guides.", (60, 75, 80), ["T2"]),
+    ("T1", "Database Schema Design", "database", "Design relational tables, schemas, and migrations.", (55, 65, 55), []),
+    ("T2", "Backend API Services", "backend", "Implement authentication and core business REST endpoints.", (65, 55, 60), ["T1"]),
+    ("T3", "Frontend UI Components", "frontend", "Build responsive user views, search forms, and interaction modals.", (65, 55, 60), ["T2"]),
+    ("T4", "Unit and Integration Testing", "test", "Create automated test suites and validation mocks.", (55, 65, 55), ["T3"]),
+    ("T5", "API & System Documentation", "docs", "Generate OpenAPI specifications and developer setup guides.", (45, 55, 65), ["T2"]),
 ]
 
 
