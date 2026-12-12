@@ -4,7 +4,7 @@ All project specifications, architecture diagrams, API contracts, quality gates,
 
 ## Final Deliverables
 - [Final Report (PDF)](CM6453_Team7_Report.pdf) · [Final Report (Word)](CM6453_Team7_Report.docx)
-- [Final Presentation (PDF)](Team7%20Final%20Presentation.pdf)
+- [Final Presentation (PDF)](Team7_Final_Presentation.pdf)
 
 ## 1. Architecture & System Specifications
 - [System Architecture Overview](architecture.md) · [Final Architecture Diagram](architecture-final.png) · [Sprint 1–2 Diagram](architecture.png)
