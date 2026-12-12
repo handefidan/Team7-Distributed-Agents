@@ -55,15 +55,15 @@ Evaluates effective context window size, instruction following across long promp
 
 ## 4. Agent Dispatch Threshold Rules (`master/classify.py`)
 
-Subtasks are automatically mapped to fixed capability thresholds (Main capability >= **80**, Secondary capability >= **70**, Unrequired capability = **0**; set by `MAIN_CAPABILITY_THRESHOLD` / `SECOND_CAPABILITY_THRESHOLD`, secondary raised from 60 to 70 in Sprint 4). Candidate agents must meet or exceed **all** non-zero capability requirements to be eligible for selection:
+Subtasks are automatically mapped to fixed capability thresholds (Main capability >= **65**, Secondary capability >= **55**, Unrequired capability = **0**; set by `MAIN_CAPABILITY_THRESHOLD` / `SECOND_CAPABILITY_THRESHOLD`; 80/60 in Sprint 3, 80/70 after the Sprint 4 calibration, 65/55 with weighted selection in Sprint 5). Candidate agents must meet or exceed **all** non-zero capability requirements to be eligible for selection:
 
-| Task Type (`TaskType`) | Main Capability (>= 80) | Secondary Capability (>= 70) | Unrequired (0) |
+| Task Type (`TaskType`) | Main Capability (>= 65) | Secondary Capability (>= 55) | Unrequired (0) |
 | :--- | :--- | :--- | :--- |
-| `requirements` | `reasoning` (80) | `context` (70) | `coding` (0) |
-| `database` | `reasoning` (80) | `coding` (70) | `context` (0) |
-| `backend` | `coding` (80) | `reasoning` (70) | `context` (0) |
-| `frontend` | `coding` (80) | `context` (70) | `reasoning` (0) |
-| `testing` | `reasoning` (80) | `coding` (70) | `context` (0) |
-| `integration` | `context` (80) | `reasoning` (70) | `coding` (0) |
-| `documentation` | `context` (80) | `reasoning` (70) | `coding` (0) |
-| `review` | `reasoning` (80) | `coding` (70) | `context` (0) |
+| `requirements` | `reasoning` (65) | `context` (55) | `coding` (0) |
+| `database` | `reasoning` (65) | `coding` (55) | `context` (0) |
+| `backend` | `coding` (65) | `reasoning` (55) | `context` (0) |
+| `frontend` | `coding` (65) | `context` (55) | `reasoning` (0) |
+| `testing` | `reasoning` (65) | `coding` (55) | `context` (0) |
+| `integration` | `context` (65) | `reasoning` (55) | `coding` (0) |
+| `documentation` | `context` (65) | `reasoning` (55) | `coding` (0) |
+| `review` | `reasoning` (65) | `coding` (55) | `context` (0) |

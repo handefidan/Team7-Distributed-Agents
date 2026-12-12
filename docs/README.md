@@ -2,6 +2,10 @@
 
 All project specifications, architecture diagrams, API contracts, quality gates, and sprint reports are organized under `docs/`.
 
+## Final Deliverables
+- [Final Report (PDF)](CM6453_Team7_Report.pdf) · [Final Report (Word)](CM6453_Team7_Report.docx)
+- [Final Presentation (PDF)](Team7%20Final%20Presentation.pdf)
+
 ## 1. Architecture & System Specifications
 - [System Architecture Overview](architecture.md) · [Final Architecture Diagram](architecture-final.png) · [Sprint 1–2 Diagram](architecture.png)
 - [Requirements Specification](requirements-specification.md)
@@ -15,6 +19,7 @@ All project specifications, architecture diagrams, API contracts, quality gates,
 - [Error Recovery & Failover Rules](error-recovery.md)
 - [Output Quality Gates (Empty, Too-Short, Wrong-Type)](quality-gates.md)
 - [Known Issues & Mitigations](known_issues.md)
+- [Measurement Plan](measurement-plan.md) · [Measurement Results](measurement-results.md)
 
 ## 3. Quality Assurance & Traceability
 - [Feature-to-Test Traceability Matrix](feature-test-matrix.md) — Maps every Sprint 1–5 feature to its protecting pytest modules and test functions.

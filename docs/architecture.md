@@ -18,7 +18,7 @@ A user enters a software requirement. A **master agent** splits it into subtasks
 | Dashboard (web interface) | `frontend/index.html` | Served by the master at `/`. Requirement input, plan and task status, agent health, connect/join, logs, timing metrics, live preview, ZIP and GitHub export. |
 | Master API | `master/main.py` | FastAPI app on port 8000. Registers agents, decomposes requirements, dispatches tasks, runs whole plans, serves the dashboard, reports and exports. |
 | Decomposition | `master/decompose.py` | Splits the requirement into typed subtasks with dependencies using the master's local Ollama model; falls back to a fixed five-task plan when the model is not available. |
-| Classification & selection | `master/classify.py`, `master/selection.py` | Turns a task type into minimum scores (main ≥ 80, second ≥ 70) and picks the idle agent with the highest total score that meets them. |
+| Classification & selection | `master/classify.py`, `master/selection.py` | Turns a task type into minimum scores (main ≥ 65, second ≥ 55) and, among the idle agents that meet them, picks the one strongest on the capabilities the task needs (weighted score; then total score, then `agent_id`). |
 | Dependency management | `master/dependency.py` | Maps `T1`, `T2` … to UUIDs, rejects cycles, keeps tasks blocked until their prerequisites are completed and passes their outputs on. Records per-task timing metrics. |
 | Orchestrator | `master/orchestrator.py` | Runs the plan: sends ready tasks in parallel, collects results, asks the Review Agent, and applies the recovery rules (`docs/error-recovery.md`). |
 | Integration & export | `master/exporter.py` | Collects the files written by the agents into one project folder tree, ZIP, live preview and GitHub publish. |

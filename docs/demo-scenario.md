@@ -13,25 +13,26 @@ Then one agent is made to fail, and the master moves the task to another agent.
 
 ## Agents
 
-Scores are demo values chosen so that every agent gets work and one has a fallback, with the current thresholds (main capability ≥ 80, second ≥ 70; see `master/classify.py`); replace them with the team's real
-scores from `backend/agents.json` if you prefer. `agent_id` may only contain letters, digits, `-` and `_`.
+Scores are demo values chosen so that every agent gets work and one has a fallback, with the current thresholds (main capability ≥ 65, second ≥ 55) and weighted selection (the agent strongest on the
+capabilities a task needs wins; see `master/classify.py` and `master/selection.py`). If you use other scores (for example
+the team's real ones from `backend/agents.json`), the agent per task can differ from the table. `agent_id` may only contain letters, digits, `-` and `_`.
 
 | agent_id | Port | Model | coding | reasoning | context | Gets |
 |---|---|---|---|---|---|---|
 | `agent-coder` | 8001 | `qwen3:4b` | 90 | 72 | 72 | T2 backend, T3 frontend |
 | `agent-reasoner` | 8002 | `gemma3:4b` | 72 | 90 | 75 | T1 database, T4 testing |
-| `agent-writer` | 8003 | `llama3.2:3b` | 60 | 72 | 90 | T5 documentation |
-| `agent-backup` | 8004 | `phi4-mini` | 82 | 70 | 70 | only if `agent-coder` fails (backend, frontend) |
+| `agent-writer` | 8003 | `llama3.2:3b` | 60 | 76 | 90 | T5 documentation |
+| `agent-backup` | 8004 | `phi4-mini` | 88 | 72 | 70 | only if `agent-coder` fails (backend, frontend) |
 
 ## The plan (the master's built-in decomposition, used when its own model is not available)
 
 | Task | Type | Depends on | Needs (coding / reasoning / context) |
 |---|---|---|---|
-| T1 Database Schema Design | database | – | 70 / 80 / 0 |
-| T2 Backend REST APIs | backend | T1 | 80 / 70 / 0 |
-| T3 Frontend UI | frontend | T2 | 80 / 0 / 70 |
-| T4 Automated Tests | testing | T2, T3 | 70 / 80 / 0 |
-| T5 Documentation | documentation | T2 | 0 / 70 / 80 |
+| T1 Database Schema Design | database | – | 55 / 65 / 0 |
+| T2 Backend REST APIs | backend | T1 | 65 / 55 / 0 |
+| T3 Frontend UI | frontend | T2 | 65 / 0 / 55 |
+| T4 Automated Tests | testing | T2, T3 | 55 / 65 / 0 |
+| T5 Documentation | documentation | T2 | 0 / 55 / 65 |
 
 Order enforced by the master: T1 → T2 → (T3 and T5 together) → T4. With a real model decomposing the
 requirement the list can differ; the checks stay the same.
@@ -69,8 +70,8 @@ Restart the master before the demo so that only one plan exists.
    ```json
    {"agent_id":"agent-coder","base_url":"http://127.0.0.1:8001","model":"qwen3:4b","capabilities":{"coding":90,"reasoning":72,"context":72}}
    {"agent_id":"agent-reasoner","base_url":"http://127.0.0.1:8002","model":"gemma3:4b","capabilities":{"coding":72,"reasoning":90,"context":75}}
-   {"agent_id":"agent-writer","base_url":"http://127.0.0.1:8003","model":"llama3.2:3b","capabilities":{"coding":60,"reasoning":72,"context":90}}
-   {"agent_id":"agent-backup","base_url":"http://127.0.0.1:8004","model":"phi4-mini","capabilities":{"coding":82,"reasoning":70,"context":70}}
+   {"agent_id":"agent-writer","base_url":"http://127.0.0.1:8003","model":"llama3.2:3b","capabilities":{"coding":60,"reasoning":76,"context":90}}
+   {"agent_id":"agent-backup","base_url":"http://127.0.0.1:8004","model":"phi4-mini","capabilities":{"coding":88,"reasoning":72,"context":70}}
    ```
    Expect `201` each.
 2. **Decompose** – `POST /api/v1/requirements/decompose_and_map` with the requirement. Expect 5 tasks: T1 `pending`, the rest `blocked`.
@@ -91,8 +92,10 @@ another suitable agent; after 3 failed tries or when no agent is left, the task 
 
 ## Rehearsal
 
-Run in Sprint 3–4 (thresholds 80 / 60 at the time; the scores above were raised in Sprint 5 so the same assignment holds with 80 / 70) on one machine with 4 real agent processes and the real master; only the Ollama server was a stand-in that
-answers `FAKE-MODEL[<model>] result for: <task title>` (the sandbox has no Ollama):
+First run in Sprint 3–4 (thresholds 80 / 60 at the time). Run again on 12 December 2026 with the current code
+(thresholds 65 / 55, weighted selection) and the scores above, on one machine with 4 real agent processes and the real
+master. There was no Ollama: the agents ran with `AGENT_MOCK=true`, and for the failure check `agent-coder` ran without
+mock against an unreachable Ollama address:
 
 | Check | Result |
 |---|---|
@@ -100,7 +103,7 @@ answers `FAKE-MODEL[<model>] result for: <task title>` (the sandbox has no Ollam
 | Whole plan with `POST /api/v1/plan/run?wait=true` | `completed: T1..T5`, about 1 second |
 | Agent per task | T1 `agent-reasoner`, T2 `agent-coder`, T3 `agent-coder`, T4 `agent-reasoner`, T5 `agent-writer` |
 | `agent-coder`'s model unreachable | T2 and T3: `agent-coder → agent_failed`, `agent-backup → completed`; plan completed |
-| Automated tests (`python -m pytest -q`) | all pass |
+| Automated tests (`python -m pytest -q`) | 133 passed |
 
 **Still to rehearse on a computer with real Ollama and the team's agents:** real model outputs and speed (a small
 model can take 10 to 60 seconds per task, so the full plan can take several minutes; set `TASK_RESULT_TIMEOUT_SECONDS`

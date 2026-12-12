@@ -35,7 +35,7 @@
 <text x="660" y="335">requirement → typed subtasks with dependencies</text>
 <rect x="640" y="375" width="500" height="84" rx="10" fill="#FFFFFF" stroke="#1F3A66" stroke-width="2"/>
 <text x="660" y="405" font-weight="bold" fill="#1F3A66">2 · Classification &amp; selection</text><text x="1120" y="405" text-anchor="end" font-style="italic" fill="#1F3A66">classify.py, selection.py</text>
-<text x="660" y="435">type → min. scores (80 / 70) → best idle agent</text>
+<text x="660" y="435">type → min. scores (65 / 55) → best-fit idle agent</text>
 <rect x="640" y="475" width="500" height="84" rx="10" fill="#FFFFFF" stroke="#1F3A66" stroke-width="2"/>
 <text x="660" y="505" font-weight="bold" fill="#1F3A66">3 · Dependency management</text><text x="1120" y="505" text-anchor="end" font-style="italic" fill="#1F3A66">dependency.py</text>
 <text x="660" y="535">T1 → UUID, cycle check, outputs → dependents</text>

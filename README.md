@@ -8,7 +8,8 @@ A distributed multi-agent system where a central Master Agent decomposes softwar
 - **Master ↔ Agent Message Flow:** [`docs/api/message-flow.md`](docs/api/message-flow.md)
 - **Model Evaluation Criteria:** [`docs/model-evaluation-criteria.md`](docs/model-evaluation-criteria.md)
 - **Architecture Overview:** [`docs/architecture.md`](docs/architecture.md)
-- **Sprint Reports:** [`Sprint 1`](docs/Team7_Sprint1_Report.docx) · [`Sprint 2`](docs/Team7_Sprint2_Report.docx) · [`Sprint 3`](docs/Team7_Sprint3_Report-v2.docx) · [`Sprint 4`](docs/Team7_Sprint4_Report.docx)
+- **Final Report:** [`CM6453_Team7_Report.pdf`](docs/CM6453_Team7_Report.pdf) ([`.docx`](docs/CM6453_Team7_Report.docx)) · **Final Presentation:** [`Team7 Final Presentation.pdf`](docs/Team7%20Final%20Presentation.pdf)
+- **Sprint Reports:** [`Sprint 1`](docs/Team7_Sprint1_Report.docx) · [`Sprint 2`](docs/Team7_Sprint2_Report.docx) · [`Sprint 3`](docs/Team7_Sprint3_Report-v2.docx) · [`Sprint 4`](docs/Team7_Sprint4_Report.docx) · [`Sprint 5`](docs/Team7_Sprint5_Report.docx)
 - **Performance Measurements:** [`docs/measurement-results.md`](docs/measurement-results.md) · **Feature ↔ Test Matrix:** [`docs/feature-test-matrix.md`](docs/feature-test-matrix.md) · **Known Issues:** [`docs/known_issues.md`](docs/known_issues.md)
 - **All Documents:** [`docs/README.md`](docs/README.md)
 - **Trello Board:** <https://trello.com/b/Zc1eozhQ>
@@ -138,7 +139,7 @@ python -m master.main
 - `MASTER_PORT`: Gateway port (default `8000`).
 - `AGENT_TIMEOUT_SECONDS`: Maximum latency tolerated for worker task ACK and result requests (default `10` seconds).
 - `AGENT_HEALTH_TIMEOUT_SECONDS`: Maximum wait for an agent's health check during selection (default `3` seconds).
-- `MAIN_CAPABILITY_THRESHOLD` / `SECOND_CAPABILITY_THRESHOLD`: Minimum scores for a task type's main and second capability (defaults `80` / `70`, see `master/classify.py`).
+- `MAIN_CAPABILITY_THRESHOLD` / `SECOND_CAPABILITY_THRESHOLD`: Minimum scores for a task type's main and second capability (defaults `65` / `55`, see `master/classify.py`).
 - `MASTER_AGENTS_FILE`: Agent list registered at startup (default `backend/agents.json`).
 - `MASTER_OLLAMA_BASE_URL`: Ollama endpoint used by Master for requirement decomposition (default `http://localhost:11434`).
 - `MASTER_OLLAMA_MODEL`: Model used by Master for decomposition (default `llama3.2`).
@@ -219,10 +220,10 @@ python -m pytest -v
 ```
 
 **Test Coverage (133 tests, as counted by pytest):**
-- `tests/test_classify.py` (17 tests): Fixed capability thresholds per task type (80 / 70), type-to-score mapping, model-supplied scores replaced, classified tasks reach the agent that fits.
+- `tests/test_classify.py` (17 tests): Fixed capability thresholds per task type (65 / 55), type-to-score mapping, model-supplied scores replaced, classified tasks reach the agent that fits.
 - `tests/test_decompose.py` (5 tests): Requirement decomposition with the local model, fallback on model error, empty/missing input rejected.
 - `tests/test_dispatch.py` (13 tests): Acknowledgement, idempotency, unsupported type and full queue rejection, timeouts (504), unreachable hosts (503), health status, background Ollama execution and result endpoint.
-- `tests/test_selection.py` (11 tests): Capability filtering, highest-score pick, busy/offline agents skipped (503), no qualifying agent (404), agents file loading and id normalisation.
+- `tests/test_selection.py` (11 tests): Capability filtering, highest weighted-score pick, busy/offline agents skipped (503), no qualifying agent (404), agents file loading and id normalisation.
 - `tests/test_dependency.py` (14 tests): Label-to-UUID mapping, lifecycle (`PENDING`/`BLOCKED`/`DISPATCHED`/`COMPLETED`/`FAILED`), cycle detection, ready-task ordering, dependency outputs in `context`, API-level dependency flow.
 - `tests/test_orchestrator.py` (20 tests): Whole-plan runs against real agent apps, dependency order, outputs passed on, every recovery rule (retry on another agent, busy waiting, timeout, give up), resending a failed task.
 - `tests/test_review.py` (8 tests): Review Agent capabilities, JSON decision validation (`approved`/`rejected`), empty/malformed review failure handling, end-to-end review rejection recovery, and health-monitoring offline failover.

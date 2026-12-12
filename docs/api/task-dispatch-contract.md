@@ -144,12 +144,13 @@ in `master/selection.py`:
 1. Keep only registered agents whose `capabilities` meet or exceed every
    field of the task's `required_capabilities`.
 2. Ask each of those agents for its status via `GET /agent/v1/health`, all
-   at once, waiting at most `AGENT_HEALTH_TIMEOUT_SECONDS` (default 2):
+   at once, waiting at most `AGENT_HEALTH_TIMEOUT_SECONDS` (default 3):
    - `idle`: the agent reported `"status": "idle"`
    - `busy`: the agent reported anything else (it has tasks in its queue)
    - `offline`: no `base_url`, unreachable, timed out, or an error response
-3. Among the `idle` agents, pick the one with the highest total score
-   (`coding + reasoning + context`); ties break on `agent_id`.
+3. Among the `idle` agents, pick the one with the highest weighted score
+   (each capability score times the task's required score for it, summed);
+   ties break on the total score (`coding + reasoning + context`), then on `agent_id`.
 
 Once an agent is picked, the task is sent exactly as in `POST
 /api/v1/agents/{agent_id}/tasks` below, with the same response and error

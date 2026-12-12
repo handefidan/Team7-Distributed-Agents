@@ -18,8 +18,8 @@ label to a UUID and each `dependencies: ["T1"]` to `dependency_uuids`. Tasks wit
 For every **ready** task (all dependencies completed) the master:
 
 1. asks the suitable agents `GET /agent/v1/health` and keeps the ones that are `idle`;
-2. picks the best one: it must meet **all three** required scores (coding, reasoning, context), highest total wins
-   (`master/selection.py`);
+2. picks the best one: it must meet **all three** required scores (coding, reasoning, context); among those, the agent strongest
+   on the capabilities the task needs wins (weighted score, then total, then `agent_id`; `master/selection.py`);
 3. sends `POST /agent/v1/tasks` with a `TaskMessage`. `context.dependency_outputs` holds the outputs of the
    finished prerequisite tasks (`{"T1": "<text>"}`), so the agent builds on earlier work.
 
